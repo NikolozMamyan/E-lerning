@@ -110,6 +110,18 @@
           "match": "PHRASE"
         },
         {
+          "text": "formation aml luxembourg",
+          "match": "PHRASE"
+        },
+        {
+          "text": "aml training luxembourg",
+          "match": "PHRASE"
+        },
+        {
+          "text": "aml kyc training luxembourg",
+          "match": "PHRASE"
+        },
+        {
           "text": "formation aml administrateurs",
           "match": "PHRASE"
         },
@@ -238,6 +250,16 @@
           "match": "PHRASE"
         }
       ],
+      "paused_keywords": [
+        {
+          "text": "e learning training",
+          "match": "BROAD"
+        },
+        {
+          "text": "e learning courses",
+          "match": "BROAD"
+        }
+      ],
       "responsive_search_ad": {
         "final_url": "https://elearning-lesconsultants.com/catalog?collection=aml-2026",
         "path_1": "aml-2026",
@@ -320,7 +342,12 @@
     "youtube",
     "gratuit",
     "gratuite",
-    "free"
+    "free",
+    "moodle",
+    "myinl",
+    "ifen",
+    "learning sphere",
+    "city guilds"
   ],
   "sitelinks": [
     {
@@ -352,6 +379,50 @@
       "description_1": "Paiements et services fintech",
       "description_2": "Un parcours AML/CFT ciblé",
       "final_url": "https://elearning-lesconsultants.com/courses/38-aml-cft-for-payment-institutions-fintechs"
+    }
+  ],
+  "business_information": {
+    "level": "CAMPAIGN",
+    "name": "Les Consultants",
+    "logo_file": "assets/images/logo.png",
+    "name_review_status": "PENDING",
+    "logo_review_status": "PENDING",
+    "saved_in_google_ads": true,
+    "verified_on": "2026-11-30"
+  },
+  "callouts": {
+    "fr": [
+      "Français et anglais",
+      "100 % en ligne",
+      "À votre rythme",
+      "Certificat après réussite"
+    ],
+    "en": [
+      "French & English",
+      "100% Online Training",
+      "Learn at Your Own Pace",
+      "Certificate After Passing"
+    ],
+    "level": "CAMPAIGN",
+    "review_status": "PENDING",
+    "saved_in_google_ads": true
+  },
+  "structured_snippets": [
+    {
+      "language": "fr",
+      "header": "Cours",
+      "values": ["Fondamentaux AML/CFT", "Board of Directors", "TA & Funds", "Cryptoassets", "Fintech"],
+      "level": "CAMPAIGN",
+      "review_status": "PENDING",
+      "saved_in_google_ads": true
+    },
+    {
+      "language": "en",
+      "header": "Courses",
+      "values": ["AML/CFT Fundamentals", "Board of Directors", "TA & Funds", "Cryptoassets", "Fintech"],
+      "level": "CAMPAIGN",
+      "review_status": "PENDING",
+      "saved_in_google_ads": true
     }
   ],
   "launch_requirements": [],
@@ -400,7 +471,8 @@
     "google_search": true,
     "search_partners": false,
     "display": false,
-    "keywords": 40,
+    "keywords": 43,
+    "paused_keywords": 2,
     "headlines": 15,
     "descriptions": 4,
     "course_sitelinks": 5,
@@ -409,10 +481,15 @@
     "landing_url": "https://elearning-lesconsultants.com/catalog?collection=aml-2026",
     "responsive_search_ads": 2,
     "first_description_pinned_for_language": true,
-    "negative_keywords": 21,
+    "negative_keywords": 26,
     "languages": ["fr", "en"],
     "ads_approval": "ELIGIBLE",
-    "bilingual_landing_copy_deployed": false
+    "bilingual_landing_copy_deployed": true,
+    "business_name_and_logo_saved": true,
+    "callouts_saved": 8,
+    "structured_snippets_saved": 2,
+    "search_image_assets_available_in_ui": false,
+    "last_optimization": "2026-11-30"
   },
   "assets": [
     {
