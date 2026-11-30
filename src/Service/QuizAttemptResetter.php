@@ -37,7 +37,7 @@ final class QuizAttemptResetter
         try {
             $this->mailerService->send(
                 $user->getEmail(),
-                'Une nouvelle tentative est débloquée pour votre quiz',
+                'A new quiz attempt has been unlocked',
                 'emails/quiz_attempt_unlocked.html.twig',
                 ['user' => $user, 'course' => $course],
             );

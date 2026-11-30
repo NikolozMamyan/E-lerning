@@ -50,7 +50,7 @@ final class QuizAttemptResetterTest extends TestCase
         $mailerService->expects(self::once())->method('send')
             ->with(
                 'alice@example.com',
-                'Une nouvelle tentative est débloquée pour votre quiz',
+                'A new quiz attempt has been unlocked',
                 'emails/quiz_attempt_unlocked.html.twig',
                 ['user' => $user, 'course' => $course],
             )
