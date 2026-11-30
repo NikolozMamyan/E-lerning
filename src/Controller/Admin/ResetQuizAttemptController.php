@@ -39,10 +39,11 @@ final class ResetQuizAttemptController extends AbstractController
         $courseTitle = $attempt->getCourse()?->getTitle() ?? 'ce cours';
 
         try {
-            $quizAttemptResetter->resetFailedAttempt($attempt);
+            $emailSent = $quizAttemptResetter->resetFailedAttempt($attempt);
             $this->addFlash(
-                'success',
-                sprintf('%s peut maintenant repasser le quiz « %s ».', $username, $courseTitle),
+                $emailSent ? 'success' : 'warning',
+                sprintf('%s peut maintenant repasser le quiz « %s ». ', $username, $courseTitle)
+                .($emailSent ? 'Un e-mail de confirmation lui a été envoyé.' : 'L’e-mail de confirmation n’a pas pu être envoyé.'),
             );
         } catch (\DomainException $exception) {
             $this->addFlash('error', $exception->getMessage());

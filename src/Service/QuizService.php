@@ -80,7 +80,7 @@ class QuizService
 
     /**
      * @param array<int|string, mixed> $userAnswers
-     * @return list<array{number: int, question: QuizQuestion, selectedAnswers: list<QuizAnswer>}>
+     * @return list<array{number: int, question: QuizQuestion, selectedAnswers: list<QuizAnswer>, correctAnswers: list<QuizAnswer>}>
      */
     public function getLastIncorrectQuestions(Course $course, array $userAnswers): array
     {
@@ -96,6 +96,7 @@ class QuizService
                     'number' => $number,
                     'question' => $question,
                     'selectedAnswers' => $result['selectedAnswers'],
+                    'correctAnswers' => $result['correctAnswers'],
                 ];
             }
         }
@@ -104,7 +105,7 @@ class QuizService
     }
 
     /**
-     * @return array{correct: bool, selectedAnswers: list<QuizAnswer>}
+     * @return array{correct: bool, selectedAnswers: list<QuizAnswer>, correctAnswers: list<QuizAnswer>}
      */
     private function evaluateQuestion(QuizQuestion $question, array $givenAnswerIds): array
     {
@@ -112,11 +113,13 @@ class QuizService
         $validSelection = count($validAnswerIds) === count($givenAnswerIds);
         $givenAnswerIds = array_unique(array_map('intval', $validAnswerIds));
         $correctAnswerIds = [];
+        $correctAnswers = [];
         $selectedAnswers = [];
 
         foreach ($question->getAnswers() as $answer) {
             if ($answer->isCorrect()) {
                 $correctAnswerIds[] = $answer->getId();
+                $correctAnswers[] = $answer;
             }
             if (in_array($answer->getId(), $givenAnswerIds, true)) {
                 $selectedAnswers[] = $answer;
@@ -129,6 +132,7 @@ class QuizService
         return [
             'correct' => $validSelection && $correctAnswerIds !== [] && $givenAnswerIds === $correctAnswerIds,
             'selectedAnswers' => $selectedAnswers,
+            'correctAnswers' => $correctAnswers,
         ];
     }
 

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nouvelle tentative de quiz débloquée</title>
+</head>
+<body style="font-family:Arial,sans-serif; color:#333; line-height:1.6;">
+    <p>Bonjour{{ user.username ? ' ' ~ user.username : '' }},</p>
+
+    <p>Une nouvelle tentative a été débloquée pour le quiz du cours <strong>{{ course.title }}</strong>.</p>
+    <p>Vous pouvez dès maintenant vous connecter à votre espace et repasser le quiz.</p>
+
+    <p style="margin:24px 0;">
+        <a href="{{ url('course_quiz', {id: course.id}) }}" style="display:inline-block; padding:12px 20px; background:#1A6D55; color:#fff; text-decoration:none; border-radius:6px;">Accéder au quiz</a>
+    </p>
+
+    <p>Bonne continuation dans votre formation !</p>
+    <p>L’équipe Les Consultants – E-Learning</p>
+</body>
+</html>

@@ -1050,9 +1050,14 @@
   overflow-wrap: anywhere;
 }
 
-.quiz-outcome__review-question > strong {
+.quiz-outcome__review-question > strong,
+.quiz-outcome__review-correction > strong {
   color: var(--quiz-muted);
   font-size: 0.65rem;
+}
+
+.quiz-outcome__review-correction {
+  margin-top: 0.85rem;
 }
 
 .quiz-outcome__review-answers {

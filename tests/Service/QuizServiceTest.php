@@ -141,6 +141,10 @@ class QuizServiceTest extends TestCase
         foreach ($incorrectQuestions as $item) {
             self::assertSame($questions[$item['number'] - 1], $item['question']);
             self::assertSame([$incorrectAnswers[$item['number']]], $item['selectedAnswers']);
+            self::assertSame([$item['number'] * 10], array_map(
+                static fn (QuizAnswer $answer) => $answer->getId(),
+                $item['correctAnswers'],
+            ));
         }
     }
 
@@ -173,6 +177,10 @@ class QuizServiceTest extends TestCase
         self::assertSame($expectedAnswerIds, array_map(
             static fn (QuizAnswer $answer) => $answer->getId(),
             $incorrectQuestions[0]['selectedAnswers'],
+        ));
+        self::assertSame([11, 12], array_map(
+            static fn (QuizAnswer $answer) => $answer->getId(),
+            $incorrectQuestions[0]['correctAnswers'],
         ));
     }
 

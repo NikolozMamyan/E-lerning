@@ -83,7 +83,7 @@
   {% if not attempt.passed and incorrectQuestions is not empty %}
     <section class="quiz-outcome__review" aria-labelledby="quiz-review-title">
       <h2 id="quiz-review-title">Review your missed questions</h2>
-      <p>Your last {{ incorrectQuestions|length }} missed question{{ incorrectQuestions|length == 1 ? '' : 's' }}, in quiz order. Your selection was incorrect or incomplete.</p>
+      <p>Your last {{ incorrectQuestions|length }} missed question{{ incorrectQuestions|length == 1 ? '' : 's' }}, in quiz order, with your choices and the correct answers.</p>
 
       {% for item in incorrectQuestions %}
         <article class="quiz-outcome__review-question">
@@ -100,6 +100,19 @@
               <li class="quiz-outcome__review-answer">No answer selected.</li>
             {% endfor %}
           </ul>
+          {% if item.correctAnswers is not empty %}
+            <div class="quiz-outcome__review-correction">
+              <strong>Correct answer{{ item.correctAnswers|length > 1 ? 's' : '' }}</strong>
+              <ul class="quiz-outcome__review-answers">
+                {% for answer in item.correctAnswers %}
+                  <li class="quiz-outcome__review-answer quiz-outcome__review-answer--correct">
+                    <span>{{ answer.getTextForLocale(app.request.locale) }}</span>
+                    <small><i class="fa-solid fa-check" aria-hidden="true"></i> Correct choice</small>
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
         </article>
       {% endfor %}
     </section>
