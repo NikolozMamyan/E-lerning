@@ -128,6 +128,17 @@ private ?Category $category = null;
         return $this->coursePrices;
     }
 
+    public function isFree(): bool
+    {
+        foreach ($this->coursePrices as $price) {
+            if (strtoupper($price->getCurrency()) === 'EUR') {
+                return $price->getPrice() === 0;
+            }
+        }
+
+        return false;
+    }
+
     public function addCoursePrice(CoursePrice $coursePrice): static
     {
         if (!$this->coursePrices->contains($coursePrice)) {

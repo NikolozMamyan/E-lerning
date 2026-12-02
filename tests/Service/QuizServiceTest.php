@@ -3,6 +3,7 @@
 namespace App\Tests\Service;
 
 use App\Entity\Course;
+use App\Entity\CoursePrice;
 use App\Entity\Enrollment;
 use App\Entity\QuizAnswer;
 use App\Entity\QuizAttempt;
@@ -18,6 +19,59 @@ use PHPUnit\Framework\TestCase;
 
 class QuizServiceTest extends TestCase
 {
+    public function testFreeCourseCanBeAttemptedAndEvaluatedWithoutSubscriptionOrEnrollment(): void
+    {
+        $user = new User();
+        $course = (new Course())->addCoursePrice((new CoursePrice())->setCurrency('EUR')->setPrice(0));
+        $question = $this->createConfiguredMock(QuizQuestion::class, [
+            'getId' => 1,
+            'getAnswers' => new ArrayCollection([
+                $this->createConfiguredMock(QuizAnswer::class, ['getId' => 11, 'isCorrect' => true]),
+            ]),
+        ]);
+        $course->addQuizQuestion($question);
+        $enrollments = $this->createMock(EntityRepository::class);
+        $enrollments->method('findOneBy')->willReturn(null);
+        $attempts = $this->createMock(EntityRepository::class);
+        $attempts->method('findOneBy')->willReturn(null);
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->method('getRepository')->willReturnMap([
+            [Enrollment::class, $enrollments],
+            [QuizAttempt::class, $attempts],
+        ]);
+        $entityManager->expects(self::once())->method('persist');
+        $entityManager->expects(self::once())->method('flush');
+        $service = new QuizService(
+            $entityManager,
+            $this->createMock(QuizAttemptRepository::class),
+            $this->createMock(NotificationService::class),
+        );
+
+        self::assertTrue($service->canAttempt($user, $course));
+        $attempt = $service->evaluate($user, $course, [1 => ['11']]);
+
+        self::assertSame(100, $attempt->getScore());
+        self::assertTrue($attempt->isPassed());
+        self::assertNull($attempt->getEnrollment());
+    }
+
+    public function testFailedFreeQuizRemainsLockedUntilReset(): void
+    {
+        $user = new User();
+        $course = (new Course())->addCoursePrice((new CoursePrice())->setCurrency('EUR')->setPrice(0));
+        $attempts = $this->createMock(QuizAttemptRepository::class);
+        $attempts->expects(self::once())->method('findLatestForUserAndCourse')
+            ->with($user, $course)
+            ->willReturn((new QuizAttempt())->setPassed(false));
+        $service = new QuizService(
+            $this->createMock(EntityManagerInterface::class),
+            $attempts,
+            $this->createMock(NotificationService::class),
+        );
+
+        self::assertFalse($service->canAttempt($user, $course));
+    }
+
     /**
      * @dataProvider answerSelectionProvider
      */

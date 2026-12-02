@@ -25,7 +25,7 @@
       'url': url('app_public_course_show', {id: course.id, slug: course.slug}),
       'provider': {'@type': 'Organization', 'name': 'Les Consultants E-learning', 'sameAs': url('app_landing_page')}
     } %}
-    {% if euroPrice %}
+    {% if euroPrice is not null %}
       {% set courseSchema = courseSchema|merge({'offers': {'@type': 'Offer', 'price': (euroPrice / 100)|number_format(2, '.', ''), 'priceCurrency': 'EUR', 'availability': 'https://schema.org/InStock', 'url': url('app_public_course_show', {id: course.id, slug: course.slug})}}) %}
     {% endif %}
     {% set catalogItems = catalogItems|merge([{'@type': 'ListItem', 'position': loop.index, 'url': url('app_public_course_show', {id: course.id, slug: course.slug}), 'item': courseSchema}]) %}
@@ -101,8 +101,8 @@
               <p>{{ course.description|striptags|slice(0, 155) }}{% if course.description|striptags|length > 155 %}&hellip;{% endif %}</p>
               <footer class="catalog-card__footer">
                 <div class="catalog-card__price">
-                  <small>One-time purchase</small>
-                  {% if euroPrice %}<strong>{{ (euroPrice / 100)|number_format(2, '.', ' ') }} €</strong>{% else %}<strong>On request</strong>{% endif %}
+                  <small>{{ course.free ? 'Free course' : 'One-time purchase' }}</small>
+                  {% if euroPrice is not null %}<strong>{{ (euroPrice / 100)|number_format(2, '.', ' ') }} €</strong>{% else %}<strong>On request</strong>{% endif %}
                 </div>
                 <a href="{{ path('app_public_course_show', {id: course.id, slug: course.slug}) }}">View course <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
               </footer>

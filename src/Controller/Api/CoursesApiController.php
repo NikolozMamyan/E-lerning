@@ -41,7 +41,7 @@ class CoursesApiController extends AbstractController
                     'user' => $user,
                     'course' => $course,
                 ]);
-                $hasAccess = $subscription || (bool) $enrollment;
+                $hasAccess = $subscription || (bool) $enrollment || $course->isFree();
             }
 
             // Calculer la progression du cours
@@ -146,7 +146,7 @@ $formattedDuration = sprintf('%02d:%02d', $minutes, $seconds);
                 'user' => $user,
                 'course' => $course,
             ]);
-            $hasAccess = $hasSubscription || (bool) $enrollment;
+            $hasAccess = $hasSubscription || (bool) $enrollment || $course->isFree();
         }
 
         if (!$hasAccess) {
@@ -298,7 +298,7 @@ $formattedDuration = sprintf('%02d:%02d', $minutes, $seconds);
                 'user' => $user,
                 'course' => $course,
             ]);
-            $hasAccess = $hasSubscription || (bool) $enrollment;
+            $hasAccess = $hasSubscription || (bool) $enrollment || $course->isFree();
         }
 
         if (!$hasAccess) {

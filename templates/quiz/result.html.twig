@@ -53,7 +53,7 @@
       {% else %}
         <div class="quiz-outcome__notice quiz-outcome__notice--retry">
           <span><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></span>
-          <div><strong>This attempt is now locked</strong><p>Purchase a new attempt when you feel ready to try the quiz again.</p></div>
+          <div><strong>This attempt is now locked</strong><p>{{ course.free ? 'Contact support to unlock another attempt when you are ready.' : 'Purchase a new attempt when you feel ready to try the quiz again.' }}</p></div>
         </div>
       {% endif %}
 
@@ -66,6 +66,11 @@
         {% if attempt.passed %}
           <a href="{{ path('app_certificates') }}" class="quiz-outcome__button quiz-outcome__button--primary">
             View certificate
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </a>
+        {% elseif course.free %}
+          <a href="{{ path('app_contact') }}" class="quiz-outcome__button quiz-outcome__button--primary">
+            Request a new attempt
             <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
           </a>
         {% else %}

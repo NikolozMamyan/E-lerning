@@ -184,6 +184,11 @@
                 View certificate
                 <i class="fa-solid fa-award" aria-hidden="true"></i>
               </a>
+            {% elseif progressPercent == 100 and latestQuizAttempt and course.free %}
+              <a href="{{ path('course_quiz', { id: course.id }) }}" class="course-detail__button course-detail__button--secondary">
+                View quiz result
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+              </a>
             {% elseif progressPercent == 100 and latestQuizAttempt %}
               <form method="post" action="{{ path('app_course_checkout', { id: course.id }) }}">
                 <button type="submit" class="course-detail__button course-detail__button--retry">
@@ -203,7 +208,7 @@
         {% if progressPercent == 100 and latestQuizAttempt and not hasPassedQuiz %}
           <div class="course-detail__quiz-note">
             <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-            <span>Your last quiz attempt scored <strong>{{ latestQuizAttempt.score }}%</strong>. Purchase a new attempt to try again.</span>
+            <span>Your last quiz attempt scored <strong>{{ latestQuizAttempt.score }}%</strong>. {{ course.free ? 'Contact support to unlock another attempt.' : 'Purchase a new attempt to try again.' }}</span>
           </div>
         {% endif %}
       </section>

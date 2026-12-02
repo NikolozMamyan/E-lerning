@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
+use App\Entity\Course;
+use App\Entity\CoursePrice;
 use App\Entity\User;
 use App\Service\LearnerCheckoutService;
 use PHPUnit\Framework\TestCase;
@@ -17,6 +19,24 @@ final class LearnerCheckoutServiceTest extends TestCase
     {
         ApiRequestor::setHttpClient(null);
         \Stripe\Stripe::setApiKey(null);
+    }
+
+    public function testFreeCourseReturnsTheCourseUrlWithoutContactingStripe(): void
+    {
+        $course = (new Course())->addCoursePrice((new CoursePrice())->setCurrency('EUR')->setPrice(0));
+        (new \ReflectionProperty(Course::class, 'id'))->setValue($course, 42);
+        $urls = $this->createMock(UrlGeneratorInterface::class);
+        $urls->expects(self::once())->method('generate')
+            ->with('app_course_show', ['id' => 42], UrlGeneratorInterface::ABSOLUTE_URL)
+            ->willReturn('https://learning.example/app/course/42');
+        $http = $this->createMock(ClientInterface::class);
+        $http->expects(self::never())->method('request');
+        ApiRequestor::setHttpClient($http);
+
+        self::assertSame(
+            'https://learning.example/app/course/42',
+            (new LearnerCheckoutService('unused', $urls))->course(new User(), $course),
+        );
     }
 
     /** @dataProvider subscriptionPrices */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Service;
 
 use App\Entity\Course;
+use App\Entity\CoursePrice;
 use App\Entity\Enrollment;
 use App\Entity\Progress;
 use App\Entity\QuizAttempt;
@@ -19,6 +20,40 @@ use PHPUnit\Framework\TestCase;
 
 final class LearningProgressServiceTest extends TestCase
 {
+    public function testStartedFreeCourseAppearsOnceWithoutEnrollment(): void
+    {
+        $user = new User();
+        $course = (new Course())->addCoursePrice((new CoursePrice())->setCurrency('EUR')->setPrice(0));
+        $first = (new Video())->setDuration(100);
+        $second = (new Video())->setDuration(100);
+        $course->addVideo($first)->addVideo($second);
+        $paidVideo = new Video();
+        (new Course())->addVideo($paidVideo);
+        $progress = [
+            (new Progress())->setVideo($first)->setCompleted(true),
+            (new Progress())->setVideo($second)->setCompleted(false),
+            (new Progress())->setVideo($paidVideo)->setCompleted(true),
+        ];
+        $courses = $this->createMock(CourseRepository::class);
+        $courses->expects(self::never())->method('findAll');
+        $enrollments = $this->createMock(EnrollmentRepository::class);
+        $enrollments->method('findBy')->willReturn([]);
+        $progressRepo = $this->createMock(ProgressRepository::class);
+        $progressRepo->method('findBy')->willReturn($progress);
+        $attempts = $this->createMock(QuizAttemptRepository::class);
+        $attempts->expects(self::once())->method('findOneBy')
+            ->with(['user' => $user, 'course' => $course], ['createdAt' => 'DESC'])
+            ->willReturn((new QuizAttempt())->setScore(80)->setPassed(true));
+
+        $data = (new LearningProgressService($courses, $enrollments, $progressRepo, $attempts))->forUser($user);
+
+        self::assertCount(1, $data);
+        self::assertSame($course, $data[0]['course']);
+        self::assertNull($data[0]['enrollment']);
+        self::assertSame(50.0, $data[0]['progressPercent']);
+        self::assertSame(80, $data[0]['quizScore']);
+    }
+
     /** @dataProvider singleVideoProgress */
     public function testPurchasedCoursePreservesWebCompletionThreshold(int $watched, float $expected): void
     {

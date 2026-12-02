@@ -19,6 +19,10 @@ final readonly class LearnerCheckoutService
 
     public function course(User $user, Course $course): string
     {
+        if ($course->isFree()) {
+            return $this->urls->generate('app_course_show', ['id' => $course->getId()], UrlGeneratorInterface::ABSOLUTE_URL);
+        }
+
         $amount = null;
         foreach ($course->getCoursePrices() as $price) if ($price->getCurrency() === 'EUR') { $amount = $price->getPrice(); break; }
         if ($amount === null || $amount <= 0) throw new \InvalidArgumentException('This course is not available for purchase.');

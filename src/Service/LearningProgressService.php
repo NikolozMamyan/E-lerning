@@ -26,6 +26,14 @@ final readonly class LearningProgressService
         $enrollments = $hasSubscription ? [] : $this->enrollments->findBy(['user' => $user]);
         $courses = $hasSubscription ? $this->courses->findAll() : array_map(static fn ($enrollment) => $enrollment->getCourse(), $enrollments);
         $progressList = $this->progress->findBy(['user' => $user]);
+        if (!$hasSubscription) {
+            foreach ($progressList as $progress) {
+                $course = $progress->getVideo()->getCourse();
+                if ($course->isFree() && !in_array($course, $courses, true)) {
+                    $courses[] = $course;
+                }
+            }
+        }
         $data = [];
         foreach ($courses as $course) {
             $videos = $course->getVideos();
@@ -42,7 +50,7 @@ final readonly class LearningProgressService
             }
             $enrollment = $hasSubscription ? null : (array_values(array_filter($enrollments, static fn ($item) => $item->getCourse() === $course))[0] ?? null);
             $attempt = $this->attempts->findOneBy(
-                $hasSubscription ? ['user' => $user, 'course' => $course] : ['user' => $user, 'enrollment' => $enrollment],
+                $enrollment ? ['user' => $user, 'enrollment' => $enrollment] : ['user' => $user, 'course' => $course],
                 ['createdAt' => 'DESC'],
             );
             $data[] = [

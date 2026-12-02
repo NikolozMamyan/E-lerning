@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Service;
 
 use App\Entity\Course;
+use App\Entity\CoursePrice;
 use App\Entity\Enrollment;
 use App\Entity\QuizAnswer;
 use App\Entity\QuizQuestion;
@@ -29,6 +30,21 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class MobileLearnerServicesTest extends TestCase
 {
+    public function testFreeQuizIsAccessibleWithoutSubscriptionOrEnrollment(): void
+    {
+        $course = (new Course())->addCoursePrice((new CoursePrice())->setCurrency('EUR')->setPrice(0));
+        $enrollments = $this->createMock(EnrollmentRepository::class);
+        $enrollments->expects(self::once())->method('findOneBy')->willReturn(null);
+        $service = new MobileQuizService(
+            $enrollments,
+            $this->createMock(QuizAttemptRepository::class),
+            $this->createMock(QuizService::class),
+        );
+
+        self::assertTrue($service->hasAccess(new User(), $course));
+        self::assertFalse($service->hasAccess(new User(), new Course()));
+    }
+
     public function testPublicProfileDoesNotExposePrivateContactOrBillingData(): void
     {
         $user = (new User())->setUsername('Member')->setEmail('private@example.com')->setPhone('1234')->setTaxId('VAT-secret')->setPostalCode('12345');

@@ -30,7 +30,7 @@ class QuizService
         $enrollment = $this->em->getRepository(Enrollment::class)
             ->findOneBy(['user' => $user, 'course' => $course], ['createdAt' => 'DESC']);
 
-        if (!$enrollment && !$user->hasActiveSubscription()) {
+        if (!$enrollment && !$user->hasActiveSubscription() && !$course->isFree()) {
             throw new \Exception('Vous devez être abonné ou avoir acheté ce cours pour passer le quiz.');
         }
 
@@ -144,7 +144,7 @@ class QuizService
             return false;
         }
 
-        if ($user->hasActiveSubscription()) {
+        if ($user->hasActiveSubscription() || $course->isFree()) {
             return true;
         }
 

@@ -40,7 +40,7 @@ public function index(
                 'user' => $user,
                 'course' => $course,
             ]);
-            $access[$course->getId()] = $subscription || (bool) $enrollment;
+            $access[$course->getId()] = $subscription || (bool) $enrollment || $course->isFree();
         }
     }
 
@@ -106,11 +106,15 @@ if ($user) {
     $hasEnrollment = (bool) $enrollment;
 
     // ✅ Vérifier si l’utilisateur a une subscription OU un enrollment
-    $hasAccess = $hasSubscription || $hasEnrollment;
+    $hasAccess = $hasSubscription || $hasEnrollment || $course->isFree();
 }
 
 
 if (!$hasAccess) {
+    if ($course->isFree()) {
+        return $this->redirectToRoute('show_login');
+    }
+
     if (!$isPublicRoute) {
         return $this->redirectToRoute($canonicalRoute, $canonicalParameters, Response::HTTP_MOVED_PERMANENTLY);
     }

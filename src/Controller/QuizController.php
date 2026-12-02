@@ -36,7 +36,7 @@ class QuizController extends AbstractController
             'course' => $course,
         ]);
 
-        $hasAccess = $hasSubscription || (bool) $enrollment;
+        $hasAccess = $hasSubscription || (bool) $enrollment || $course->isFree();
 
         if (!$hasAccess) {
             $this->addFlash('error', 'Vous devez être abonné ou inscrit à ce cours pour accéder au quiz.');

@@ -16,7 +16,7 @@ final readonly class MobileQuizService
 
     public function hasAccess(User $user, Course $course): bool
     {
-        return $user->hasActiveSubscription() || $this->enrollments->findOneBy(['user' => $user, 'course' => $course]) !== null;
+        return $course->isFree() || $user->hasActiveSubscription() || $this->enrollments->findOneBy(['user' => $user, 'course' => $course]) !== null;
     }
 
     public function state(User $user, Course $course, string $locale): array

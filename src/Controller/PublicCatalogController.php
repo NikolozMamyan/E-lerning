@@ -33,8 +33,16 @@ final class PublicCatalogController extends AbstractController
             throw $this->createAccessDeniedException('Invalid checkout request.');
         }
 
+        $user = $this->getUser();
+        if ($course->isFree()) {
+            return $this->redirectToRoute(
+                $user ? 'app_course_show' : 'show_login',
+                $user ? ['id' => $course->getId()] : [],
+                Response::HTTP_SEE_OTHER,
+            );
+        }
+
         try {
-            $user = $this->getUser();
             $session = $checkoutService->createCheckout($course, $user instanceof User ? $user : null);
         } catch (\Throwable $exception) {
             $this->addFlash('error', $exception->getMessage());
