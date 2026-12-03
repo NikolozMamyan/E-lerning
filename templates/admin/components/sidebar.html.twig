@@ -4,6 +4,7 @@
 {% set certificatesActive = currentRoute starts with 'admin_certificate_' %}
 {% set subscriptionsActive = currentRoute starts with 'admin_subscription_' %}
 {% set importsActive = currentRoute starts with 'admin_user_import' %}
+{% set passwordsActive = currentRoute == 'admin_user_password' %}
 {% set enrollmentsActive = currentRoute starts with 'admin_enrollment' %}
 {% set emailsActive = currentRoute starts with 'admin_email_' or currentRoute == 'admin_bulk_email' %}
 {% set articlesActive = currentRoute starts with 'admin_article' or currentRoute starts with 'admin_comment' or currentRoute starts with 'admin_category' %}
@@ -67,6 +68,12 @@
           <a href="{{ path('admin_user_import') }}" class="nav-link {{ importsActive ? 'active' : '' }}" aria-current="{{ importsActive ? 'page' : 'false' }}">
             <span class="nav-icon"><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i></span>
             <span class="nav-link__label">Import users</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{{ path('admin_user_password') }}" class="nav-link {{ passwordsActive ? 'active' : '' }}" aria-current="{{ passwordsActive ? 'page' : 'false' }}">
+            <span class="nav-icon"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
+            <span class="nav-link__label">User passwords</span>
           </a>
         </li>
         <li class="nav-item">
