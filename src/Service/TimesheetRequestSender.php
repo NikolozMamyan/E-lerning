@@ -29,11 +29,12 @@ final class TimesheetRequestSender
      */
     public function send(
         iterable $employees,
-        \DateTimeImmutable $periodStart,
-        \DateTimeImmutable $periodEnd,
-        string $subject,
+        \DateTimeImmutable $month,
         ?string $message,
     ): array {
+        $periodStart = $month->modify('first day of this month')->setTime(0, 0);
+        $periodEnd = $periodStart->modify('last day of this month');
+        $subject = 'Timesheet - '.$periodStart->format('F');
         $result = ['sent' => 0, 'failed' => 0];
         $expiresAt = new \DateTimeImmutable(sprintf('+%d days', self::LINK_VALIDITY_DAYS));
 

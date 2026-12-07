@@ -358,7 +358,7 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td><span style="white-space:nowrap">{{ request.periodStart|date('d M') }} → {{ request.periodEnd|date('d M Y') }}</span></td>
+                                <td><span style="white-space:nowrap">{{ request.periodStart|date('F Y') }}</span></td>
                                 <td><span class="ts-pill ts-pill--{{ request.status }}">{{ {submitted: 'Submitted', pending: 'Awaiting', expired: 'Expired'}[request.status] }}</span></td>
                                 <td class="ts-num">{{ request.submitted ? request.totalHours|number_format(2, '.', ' ') ~ ' h' : '—' }}</td>
                                 <td class="ts-hide-sm">{{ request.submitted ? request.entries|length : '—' }}</td>
@@ -369,7 +369,7 @@
                                     {% if request.submitted %}
                                         <button type="button" class="ts-btn ts-btn--ghost" style="padding:.5rem .85rem" data-view-request="{{ request.id }}"><i class="fa-regular fa-eye" aria-hidden="true"></i> View</button>
                                     {% elseif request.status == 'expired' %}
-                                        <button type="button" class="ts-icon-btn" title="Resend" aria-label="Resend to {{ employee.fullName }}" data-send-one="{{ employee.id }}" data-start="{{ request.periodStart|date('Y-m-d') }}" data-end="{{ request.periodEnd|date('Y-m-d') }}"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
+                                        <button type="button" class="ts-icon-btn" title="Resend" aria-label="Resend to {{ employee.fullName }}" data-send-one="{{ employee.id }}" data-month="{{ request.periodStart|date('Y-m') }}"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
                                     {% endif %}
                                     <button type="button" class="ts-icon-btn ts-icon-btn--danger" title="Delete" aria-label="Delete this timesheet"
                                         data-confirm-delete
@@ -439,19 +439,13 @@
                 <div class="ts-chips" id="ts-send-chips"></div>
             </div>
             <div class="ts-field">
-                <label>Period</label>
+                <label for="ts-month">Month</label>
+                <input type="month" id="ts-month" name="month" value="{{ defaultMonth|date('Y-m') }}" required>
                 <div class="ts-presets">
-                    <button type="button" class="ts-preset" data-preset="this-week">This week</button>
-                    <button type="button" class="ts-preset" data-preset="last-week">Last week</button>
-                    <button type="button" class="ts-preset" data-preset="this-month">This month</button>
-                    <button type="button" class="ts-preset" data-preset="last-month">Last month</button>
+                    <button type="button" class="ts-preset" data-current-month>Current month</button>
                 </div>
             </div>
-            <div class="ts-grid-2">
-                <div class="ts-field"><label for="ts-period-start">From</label><input type="date" id="ts-period-start" name="period_start" value="{{ defaultStart|date('Y-m-d') }}" required></div>
-                <div class="ts-field"><label for="ts-period-end">To</label><input type="date" id="ts-period-end" name="period_end" value="{{ defaultEnd|date('Y-m-d') }}" required></div>
-            </div>
-            <div class="ts-field"><label for="ts-subject">Subject</label><input id="ts-subject" name="subject" maxlength="255" value="Please fill in your timesheet" required></div>
+            <div class="ts-field"><label for="ts-subject">Subject</label><input id="ts-subject" value="Timesheet - {{ defaultMonth|date('F') }}" readonly></div>
             <div class="ts-field"><label for="ts-message">Message <small>(optional)</small></label><textarea id="ts-message" name="message" maxlength="5000" placeholder="Add a personal note…"></textarea></div>
             <div class="ts-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Links expire after {{ linkValidityDays }} days and can only be submitted once. Sending again for the same period replaces any unsubmitted link.</span></div>
         </div>
@@ -596,12 +590,14 @@
 
     /* ---------- Send dialog ---------- */
     const sendDialog = $('#ts-send-dialog');
-    const startInput = $('#ts-period-start');
-    const endInput = $('#ts-period-end');
-    const defaults = { start: startInput.value, end: endInput.value };
-    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const monthInput = $('#ts-month');
+    const defaultMonth = monthInput.value;
+    function updateSubject() {
+        const month = monthInput.value;
+        $('#ts-subject').value = month ? `Timesheet - ${new Date(month + '-01T12:00:00').toLocaleDateString('en', { month: 'long' })}` : 'Timesheet';
+    }
 
-    function openSend(ids, period) {
+    function openSend(ids, month) {
         const idsBox = $('#ts-send-ids');
         const chips = $('#ts-send-chips');
         idsBox.replaceChildren();
@@ -612,36 +608,21 @@
             if (row) chips.append(el('span', { className: 'ts-chip' }, [el('span', { textContent: row.dataset.initials }), row.dataset.name]));
         });
         $('#ts-send-count').textContent = ids.length > 1 ? `(${ids.length})` : '';
-        startInput.value = period?.start || defaults.start;
-        endInput.value = period?.end || defaults.end;
-        highlightPreset();
+        monthInput.value = month || defaultMonth;
+        updateSubject();
         sendDialog.showModal();
     }
 
     $('#ts-dock-send').addEventListener('click', () => openSend(selected().map((r) => r.dataset.id)));
     $$('[data-send-one]').forEach((btn) => btn.addEventListener('click', () => {
-        openSend([btn.dataset.sendOne], btn.dataset.start ? { start: btn.dataset.start, end: btn.dataset.end } : null);
+        openSend([btn.dataset.sendOne], btn.dataset.month);
     }));
 
-    const presets = {
-        'this-week': () => { const d = new Date(); const s = new Date(d); s.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const e = new Date(s); e.setDate(s.getDate() + 6); return [s, e]; },
-        'last-week': () => { const [s, e] = presets['this-week'](); s.setDate(s.getDate() - 7); e.setDate(e.getDate() - 7); return [s, e]; },
-        'this-month': () => { const d = new Date(); return [new Date(d.getFullYear(), d.getMonth(), 1), new Date(d.getFullYear(), d.getMonth() + 1, 0)]; },
-        'last-month': () => { const d = new Date(); return [new Date(d.getFullYear(), d.getMonth() - 1, 1), new Date(d.getFullYear(), d.getMonth(), 0)]; },
-    };
-    function highlightPreset() {
-        $$('[data-preset]').forEach((b) => {
-            const [s, e] = presets[b.dataset.preset]();
-            b.classList.toggle('is-active', iso(s) === startInput.value && iso(e) === endInput.value);
-        });
-    }
-    $$('[data-preset]').forEach((btn) => btn.addEventListener('click', () => {
-        const [s, e] = presets[btn.dataset.preset]();
-        startInput.value = iso(s);
-        endInput.value = iso(e);
-        highlightPreset();
-    }));
-    [startInput, endInput].forEach((i) => i.addEventListener('change', () => { endInput.min = startInput.value; highlightPreset(); }));
+    monthInput.addEventListener('change', updateSubject);
+    $('[data-current-month]').addEventListener('click', () => {
+        monthInput.value = defaultMonth;
+        updateSubject();
+    });
 
     /* ---------- Timesheets filter ---------- */
     const requestRows = $$('[data-request-row]');
@@ -666,6 +647,7 @@
 
     /* ---------- Detail view ---------- */
     const details = JSON.parse($('#ts-details').textContent || '{}');
+    const activityLabels = {{ activityLabels|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }};
     const detailDialog = $('#ts-detail-dialog');
     const fmtDate = (s, opts) => new Date(s + 'T00:00:00').toLocaleDateString(undefined, opts);
     const fmtHours = (h) => `${Number(h).toFixed(2)} h`;
@@ -675,7 +657,7 @@
         if (!d) return;
         $('#ts-detail-avatar').textContent = d.initials;
         $('#ts-detail-title').textContent = d.name;
-        $('#ts-detail-sub').textContent = `${fmtDate(d.start, { day: 'numeric', month: 'short' })} → ${fmtDate(d.end, { day: 'numeric', month: 'short', year: 'numeric' })} · submitted ${d.submittedAt}`;
+        $('#ts-detail-sub').textContent = `${fmtDate(d.start, { month: 'long', year: 'numeric' })} · submitted ${d.submittedAt}`;
 
         const body = $('#ts-detail-body');
         body.replaceChildren();
@@ -693,13 +675,13 @@
             const day = new Date(e.date + 'T00:00:00').getDay();
             const bar = el('div', { className: 'ts-bar' }, [el('span', { style: `width:${Math.min(100, (e.hours / max) * 100)}%` })]);
             tbody.append(el('tr', { className: day === 0 || day === 6 ? 'is-weekend' : '' }, [
-                el('td', { textContent: fmtDate(e.date, { weekday: 'short', day: '2-digit', month: 'short' }), style: 'white-space:nowrap' }),
+                el('td', { textContent: fmtDate(e.date, { day: 'numeric' }), style: 'white-space:nowrap' }),
                 el('td', { textContent: fmtHours(e.hours), className: 'ts-num' }),
                 el('td', {}, [bar]),
-                el('td', { textContent: e.activity || '—' }),
+                el('td', { textContent: (activityLabels[e.activity] || e.activity || '—') + (d.holidays?.[e.date] ? ` · ${d.holidays[e.date]}` : '') }),
             ]));
         });
-        const head = el('thead', {}, [el('tr', {}, ['Date', 'Hours', '', 'Activity'].map((t) => el('th', { textContent: t })))]);
+        const head = el('thead', {}, [el('tr', {}, ['Day', 'Hours', '', 'Type'].map((t) => el('th', { textContent: t })))]);
         body.append(el('div', { className: 'ts-table-wrap' }, [el('table', { className: 'ts-detail-table' }, [head, tbody])]));
 
         if (d.comment) {

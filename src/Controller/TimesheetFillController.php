@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Repository\TimesheetRequestRepository;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\LuxembourgPublicHolidayCalendar;
+use App\Service\TimesheetSubmissionService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,7 +22,8 @@ final class TimesheetFillController extends AbstractController
         string $token,
         Request $request,
         TimesheetRequestRepository $repository,
-        EntityManagerInterface $em,
+        TimesheetSubmissionService $submissionService,
+        LuxembourgPublicHolidayCalendar $holidayCalendar,
     ): Response {
         $timesheet = $repository->findOneByToken($token);
         $error = null;
@@ -30,40 +32,11 @@ final class TimesheetFillController extends AbstractController
             if (!$this->isCsrfTokenValid('timesheet_fill', (string) $request->request->get('_token'))) {
                 $error = 'The form has expired. Please reload the page and try again.';
             } else {
-                $hours = $request->request->all('hours');
-                $activities = $request->request->all('activity');
-                $comment = trim((string) $request->request->get('comment', ''));
-                $entries = [];
-
-                foreach ($timesheet->getDays() as $day) {
-                    $key = $day->format('Y-m-d');
-                    $rawHours = str_replace(',', '.', trim((string) ($hours[$key] ?? '')));
-                    $activity = trim((string) ($activities[$key] ?? ''));
-
-                    if ($rawHours === '' && $activity === '') {
-                        continue;
-                    }
-                    if ($rawHours !== '' && (!is_numeric($rawHours) || (float) $rawHours < 0 || (float) $rawHours > 24)) {
-                        $error = sprintf('Hours for %s must be between 0 and 24.', $day->format('d/m/Y'));
-                        break;
-                    }
-
-                    $entries[] = [
-                        'date' => $key,
-                        'hours' => round((float) $rawHours, 2),
-                        'activity' => mb_substr($activity, 0, 255),
-                    ];
-                }
-
-                if ($error === null && $entries === []) {
-                    $error = 'Please fill in at least one day before submitting.';
-                }
-
-                if ($error === null) {
-                    $timesheet->submit($entries, $comment !== '' ? mb_substr($comment, 0, 2000) : null);
-                    $em->flush();
-
+                try {
+                    $submissionService->submit($timesheet, $request->request->all('hours'), $request->request->all('activity'));
                     return $this->redirectToRoute('timesheet_fill', ['token' => $token]);
+                } catch (\InvalidArgumentException $exception) {
+                    $error = $exception->getMessage();
                 }
             }
         }
@@ -73,6 +46,8 @@ final class TimesheetFillController extends AbstractController
             'token' => $token,
             'error' => $error,
             'old' => $request->isMethod('POST') ? $request->request->all() : [],
+            'activities' => TimesheetSubmissionService::ACTIVITIES,
+            'holidays' => $timesheet ? $holidayCalendar->forPeriod($timesheet->getPeriodStart(), $timesheet->getPeriodEnd()) : [],
         ]);
         $response->headers->set('Cache-Control', 'no-store');
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');

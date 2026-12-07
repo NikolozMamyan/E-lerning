@@ -27,7 +27,7 @@
                             <p style="margin:0 0 18px; color:#606060;">Please fill in your timesheet using the secure link below. No login is required.</p>
                         {% endif %}
                         <div style="margin:0 0 20px; padding:14px 18px; border-radius:10px; background:#f1faf7; color:#1A6D55; font-weight:600;">
-                            Period: {{ request.periodStart|date('d/m/Y') }} &rarr; {{ request.periodEnd|date('d/m/Y') }}
+                            Period: {{ request.periodStart|date('F Y') }}
                         </div>
                     </td>
                 </tr>

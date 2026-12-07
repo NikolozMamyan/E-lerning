@@ -8,7 +8,9 @@ use App\Entity\TimesheetEmployee;
 use App\Entity\TimesheetRequest;
 use App\Repository\TimesheetEmployeeRepository;
 use App\Repository\TimesheetRequestRepository;
+use App\Service\LuxembourgPublicHolidayCalendar;
 use App\Service\TimesheetRequestSender;
+use App\Service\TimesheetSubmissionService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,8 +23,6 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 #[IsGranted('ROLE_ADMIN')]
 final class TimesheetController extends AbstractController
 {
-    private const MAX_PERIOD_DAYS = 62;
-
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly ValidatorInterface $validator,
@@ -33,6 +33,7 @@ final class TimesheetController extends AbstractController
     public function index(
         TimesheetEmployeeRepository $employeeRepository,
         TimesheetRequestRepository $requestRepository,
+        LuxembourgPublicHolidayCalendar $holidayCalendar,
     ): Response {
         $requests = $requestRepository->findLatest();
         $stats = ['pending' => 0, 'submitted' => 0, 'expired' => 0, 'hours' => 0.0];
@@ -52,6 +53,7 @@ final class TimesheetController extends AbstractController
                     'total' => $request->getTotalHours(),
                     'entries' => $request->getEntries(),
                     'comment' => $request->getComment(),
+                    'holidays' => $holidayCalendar->forPeriod($request->getPeriodStart(), $request->getPeriodEnd()),
                 ];
             }
         }
@@ -63,9 +65,9 @@ final class TimesheetController extends AbstractController
             'requests' => $requests,
             'stats' => $stats,
             'details' => (object) $details,
-            'defaultStart' => $today->modify('first day of this month'),
-            'defaultEnd' => $today->modify('last day of this month'),
+            'defaultMonth' => $today->modify('first day of this month'),
             'linkValidityDays' => TimesheetRequestSender::LINK_VALIDITY_DAYS,
+            'activityLabels' => TimesheetSubmissionService::ACTIVITIES,
         ]);
     }
 
@@ -133,17 +135,15 @@ final class TimesheetController extends AbstractController
             array_map('intval', $request->request->all('employee_ids')),
             static fn (int $id): bool => $id > 0
         )));
-        $start = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) $request->request->get('period_start'));
-        $end = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) $request->request->get('period_end'));
-        $subject = trim((string) $request->request->get('subject', ''));
+        $monthValue = (string) $request->request->get('month', '');
+        $month = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/D', $monthValue)
+            ? \DateTimeImmutable::createFromFormat('!Y-m', $monthValue)
+            : false;
         $message = trim((string) $request->request->get('message', ''));
 
         $error = match (true) {
             $ids === [] => 'Select at least one employee.',
-            !$start || !$end => 'The period dates are not valid.',
-            $end < $start => 'The end date must be after the start date.',
-            $start->diff($end)->days + 1 > self::MAX_PERIOD_DAYS => sprintf('The period cannot exceed %d days.', self::MAX_PERIOD_DAYS),
-            $subject === '' || mb_strlen($subject) > 255 => 'The subject is required (255 characters max).',
+            !$month => 'Select a valid month.',
             mb_strlen($message) > 5000 => 'The message must not exceed 5,000 characters.',
             default => null,
         };
@@ -155,7 +155,7 @@ final class TimesheetController extends AbstractController
         }
 
         $employees = $employeeRepository->findBy(['id' => $ids]);
-        $result = $sender->send($employees, $start, $end, $subject, $message !== '' ? $message : null);
+        $result = $sender->send($employees, $month, $message !== '' ? $message : null);
 
         if ($result['sent'] > 0) {
             $this->addFlash('success', sprintf('%d timesheet request(s) sent.', $result['sent']));
