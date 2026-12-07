@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Entity\TimesheetRequest;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 
 final class TimesheetSubmissionService
 {
@@ -19,11 +20,17 @@ final class TimesheetSubmissionService
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly LuxembourgPublicHolidayCalendar $holidayCalendar,
+        private readonly MailerService $mailerService,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
     public function submit(TimesheetRequest $timesheet, array $hours, array $activities): void
     {
+        if ($timesheet->isSubmitted()) {
+            return;
+        }
+
         $entries = [];
         $holidays = $this->holidayCalendar->forPeriod($timesheet->getPeriodStart(), $timesheet->getPeriodEnd());
 
@@ -59,5 +66,21 @@ final class TimesheetSubmissionService
 
         $timesheet->submit($entries, null);
         $this->em->flush();
+
+        $employee = $timesheet->getEmployee();
+        try {
+            $this->mailerService->send(
+                'pruffin@les-consultants.lu',
+                sprintf('Timesheet submitted - %s - %s', $employee->getFullName(), $timesheet->getPeriodStart()->format('F Y')),
+                'emails/timesheet_submitted.html.twig',
+                ['employee' => $employee, 'timesheet' => $timesheet],
+            );
+        } catch (\Throwable $exception) {
+            $this->logger->error('Unable to send the timesheet submission notification.', [
+                'timesheetId' => $timesheet->getId(),
+                'employeeId' => $employee->getId(),
+                'exception' => $exception,
+            ]);
+        }
     }
 }

@@ -7,9 +7,12 @@ namespace App\Tests\Service;
 use App\Entity\TimesheetEmployee;
 use App\Entity\TimesheetRequest;
 use App\Service\LuxembourgPublicHolidayCalendar;
+use App\Service\MailerService;
 use App\Service\TimesheetSubmissionService;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 final class TimesheetSubmissionServiceTest extends TestCase
 {
@@ -19,7 +22,7 @@ final class TimesheetSubmissionServiceTest extends TestCase
         $em = $this->createMock(EntityManagerInterface::class);
         $em->expects(self::once())->method('flush');
 
-        (new TimesheetSubmissionService($em, new LuxembourgPublicHolidayCalendar()))->submit($timesheet, [
+        $this->submissionService($em)->submit($timesheet, [
             '2026-12-01' => '7,5',
             '2026-12-02' => '8',
             '2027-01-01' => '12',
@@ -49,7 +52,7 @@ final class TimesheetSubmissionServiceTest extends TestCase
         $em = $this->createMock(EntityManagerInterface::class);
         $em->expects(self::once())->method('flush');
 
-        (new TimesheetSubmissionService($em, new LuxembourgPublicHolidayCalendar()))->submit($timesheet, [], $activities);
+        $this->submissionService($em)->submit($timesheet, [], $activities);
 
         self::assertCount(31, $timesheet->getEntries());
         self::assertEquals(0, $timesheet->getTotalHours());
@@ -62,9 +65,11 @@ final class TimesheetSubmissionServiceTest extends TestCase
         $timesheet = $this->timesheet();
         $em = $this->createMock(EntityManagerInterface::class);
         $em->expects(self::never())->method('flush');
+        $mailer = $this->createMock(MailerService::class);
+        $mailer->expects(self::never())->method('send');
 
         try {
-            (new TimesheetSubmissionService($em, new LuxembourgPublicHolidayCalendar()))->submit($timesheet, $hours, $activities);
+            $this->submissionService($em, $mailer)->submit($timesheet, $hours, $activities);
             self::fail('Invalid entries must be rejected.');
         } catch (\InvalidArgumentException $exception) {
             self::assertNotSame('', $exception->getMessage());
@@ -96,7 +101,7 @@ final class TimesheetSubmissionServiceTest extends TestCase
         $em = $this->createMock(EntityManagerInterface::class);
         $em->expects(self::once())->method('flush');
 
-        (new TimesheetSubmissionService($em, new LuxembourgPublicHolidayCalendar()))->submit(
+        $this->submissionService($em)->submit(
             $timesheet,
             ['2026-12-25' => '8'],
             ['2026-12-25' => 'holiday', '2026-12-26' => 'holiday'],
@@ -115,7 +120,7 @@ final class TimesheetSubmissionServiceTest extends TestCase
         $em = $this->createMock(EntityManagerInterface::class);
         $em->expects(self::once())->method('flush');
 
-        (new TimesheetSubmissionService($em, new LuxembourgPublicHolidayCalendar()))->submit(
+        $this->submissionService($em)->submit(
             $timesheet,
             ['2026-12-25' => '4'],
             ['2026-12-25' => 'work'],
@@ -127,10 +132,96 @@ final class TimesheetSubmissionServiceTest extends TestCase
         self::assertSame(4.0, $timesheet->getTotalHours());
     }
 
+    public function testNotificationIsSentToTheAdministratorAfterSaving(): void
+    {
+        $timesheet = $this->timesheet();
+        $saved = false;
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(self::once())->method('flush')->willReturnCallback(static function () use (&$saved): void {
+            $saved = true;
+        });
+        $mailer = $this->createMock(MailerService::class);
+        $mailer->expects(self::once())->method('send')
+            ->with(
+                'pruffin@les-consultants.lu',
+                'Timesheet submitted - Alex Example - December 2026',
+                'emails/timesheet_submitted.html.twig',
+                ['employee' => $timesheet->getEmployee(), 'timesheet' => $timesheet],
+            )
+            ->willReturnCallback(static function () use (&$saved, $timesheet): void {
+                self::assertTrue($saved);
+                self::assertNotNull($timesheet->getSubmittedAt());
+            });
+
+        $this->submissionService($em, $mailer)->submit($timesheet, ['2026-12-01' => '8'], []);
+    }
+
+    public function testMailFailureKeepsTheSubmittedTimesheet(): void
+    {
+        $timesheet = $this->timesheet();
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(self::once())->method('flush');
+        $exception = new TransportException('SMTP unavailable');
+        $mailer = $this->createMock(MailerService::class);
+        $mailer->expects(self::once())->method('send')->willThrowException($exception);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('error')
+            ->with('Unable to send the timesheet submission notification.', self::callback(
+                static fn (array $context): bool => $context['exception'] === $exception,
+            ));
+
+        $this->submissionService($em, $mailer, $logger)->submit($timesheet, ['2026-12-01' => '8'], []);
+
+        self::assertTrue($timesheet->isSubmitted());
+        self::assertSame(8.0, $timesheet->getTotalHours());
+    }
+
+    public function testFailedSaveDoesNotSendANotification(): void
+    {
+        $em = $this->createMock(EntityManagerInterface::class);
+        $exception = new \RuntimeException('Database unavailable');
+        $em->expects(self::once())->method('flush')->willThrowException($exception);
+        $mailer = $this->createMock(MailerService::class);
+        $mailer->expects(self::never())->method('send');
+
+        $this->expectExceptionObject($exception);
+
+        $this->submissionService($em, $mailer)->submit($this->timesheet(), ['2026-12-01' => '8'], []);
+    }
+
+    public function testRepeatedSubmissionDoesNotSendAnotherNotification(): void
+    {
+        $timesheet = $this->timesheet();
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(self::once())->method('flush');
+        $mailer = $this->createMock(MailerService::class);
+        $mailer->expects(self::once())->method('send');
+        $service = $this->submissionService($em, $mailer);
+
+        $service->submit($timesheet, ['2026-12-01' => '8'], []);
+        $submittedAt = $timesheet->getSubmittedAt();
+        $service->submit($timesheet, ['2026-12-02' => '4'], []);
+
+        self::assertSame($submittedAt, $timesheet->getSubmittedAt());
+        self::assertSame([
+            ['date' => '2026-12-01', 'hours' => 8.0, 'activity' => 'work'],
+        ], $timesheet->getEntries());
+    }
+
+    private function submissionService(EntityManagerInterface $em, ?MailerService $mailer = null, ?LoggerInterface $logger = null): TimesheetSubmissionService
+    {
+        return new TimesheetSubmissionService(
+            $em,
+            new LuxembourgPublicHolidayCalendar(),
+            $mailer ?? $this->createMock(MailerService::class),
+            $logger ?? $this->createMock(LoggerInterface::class),
+        );
+    }
+
     private function timesheet(): TimesheetRequest
     {
         return new TimesheetRequest(
-            new TimesheetEmployee(),
+            (new TimesheetEmployee())->setFirstName('Alex')->setLastName('Example')->setEmail('alex@example.test'),
             str_repeat('a', 64),
             new \DateTimeImmutable('2026-12-01'),
             new \DateTimeImmutable('2026-12-31'),
