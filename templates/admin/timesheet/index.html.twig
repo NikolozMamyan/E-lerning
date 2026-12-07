@@ -1,0 +1,727 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Timesheets{% endblock %}
+
+{% block stylesheets %}
+<style>
+.ts, .ts-dock, .ts-dialog {
+    --ts-ink: #0b1f1c;
+    --ts-muted: #5f716d;
+    --ts-line: rgba(11, 31, 28, .08);
+    --ts-green: #1A6D55;
+    --ts-teal: #0D8383;
+    --ts-mint: #e3f5ef;
+    --ts-surface: rgba(255, 255, 255, .78);
+    --ts-amber: #b7791f;
+    --ts-amber-bg: #fff6e6;
+    --ts-red: #c2413b;
+    --ts-red-bg: #fdecea;
+    --ts-r-lg: 24px;
+    --ts-r-md: 16px;
+    --ts-shadow: 0 1px 2px rgba(11, 31, 28, .04), 0 12px 32px -12px rgba(11, 31, 28, .14);
+}
+.ts {
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--ts-ink);
+    padding: 2rem 0 7rem;
+    display: grid;
+    gap: 1.5rem;
+}
+.ts *, .ts *::before, .ts *::after { box-sizing: border-box; }
+
+/* Hero */
+.ts-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 2.25rem 2.25rem 2rem;
+    border-radius: var(--ts-r-lg);
+    color: #fff;
+    background:
+        radial-gradient(60% 120% at 100% 0%, rgba(94, 210, 176, .55), transparent 60%),
+        radial-gradient(50% 90% at 0% 100%, rgba(13, 131, 131, .7), transparent 70%),
+        linear-gradient(135deg, #0f4d3d, #1A6D55 55%, #0D8383);
+    box-shadow: var(--ts-shadow);
+}
+.ts-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,.12) 1px, transparent 1px);
+    background-size: 18px 18px;
+    mask-image: linear-gradient(90deg, transparent, #000 70%);
+    pointer-events: none;
+}
+.ts-hero__row { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem; flex-wrap: wrap; }
+.ts-eyebrow { display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .8rem; border-radius: 999px; background: rgba(255,255,255,.14); backdrop-filter: blur(8px); font-size: .8rem; font-weight: 600; letter-spacing: .02em; }
+.ts-hero h1 { margin: .9rem 0 .35rem; font-size: clamp(1.8rem, 3vw, 2.4rem); font-weight: 800; letter-spacing: -.03em; }
+.ts-hero p { margin: 0; max-width: 560px; opacity: .85; line-height: 1.55; }
+
+.ts-stats { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; margin-top: 1.75rem; }
+.ts-stat { padding: 1rem 1.15rem; border-radius: var(--ts-r-md); background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(10px); }
+.ts-stat__label { font-size: .78rem; font-weight: 600; opacity: .8; text-transform: uppercase; letter-spacing: .06em; }
+.ts-stat__value { margin-top: .3rem; font-size: 1.7rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+/* Buttons */
+.ts-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border: 0; border-radius: 12px; padding: .72rem 1.1rem; font: inherit; font-weight: 600; font-size: .92rem; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, background .15s ease, opacity .15s; text-decoration: none; white-space: nowrap; }
+.ts-btn:active { transform: scale(.97); }
+.ts-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.ts-btn--primary { background: var(--ts-green); color: #fff; box-shadow: 0 6px 16px -6px rgba(26,109,85,.6); }
+.ts-btn--primary:hover:not(:disabled) { background: #155a46; }
+.ts-btn--light { background: #fff; color: var(--ts-green); }
+.ts-btn--light:hover { box-shadow: 0 8px 20px -8px rgba(0,0,0,.35); }
+.ts-btn--ghost { background: var(--ts-mint); color: var(--ts-green); }
+.ts-btn--ghost:hover { background: #d3efe6; }
+.ts-btn--danger { background: var(--ts-red); color: #fff; }
+.ts-icon-btn { width: 36px; height: 36px; display: inline-grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--ts-muted); cursor: pointer; transition: background .15s, color .15s; }
+.ts-icon-btn:hover { background: var(--ts-mint); color: var(--ts-green); }
+.ts-icon-btn--danger:hover { background: var(--ts-red-bg); color: var(--ts-red); }
+
+/* Cards */
+.ts-card { background: var(--ts-surface); backdrop-filter: blur(12px); border: 1px solid var(--ts-line); border-radius: var(--ts-r-lg); box-shadow: var(--ts-shadow); overflow: hidden; }
+.ts-card__head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--ts-line); }
+.ts-card__title { display: flex; align-items: center; gap: .75rem; margin: 0; font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; }
+.ts-card__title .ts-count { font-size: .78rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; background: var(--ts-mint); color: var(--ts-green); }
+.ts-tools { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+
+.ts-search { position: relative; }
+.ts-search i { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: var(--ts-muted); font-size: .85rem; }
+.ts-search input { width: 240px; padding: .65rem .9rem .65rem 2.3rem; border-radius: 12px; border: 1px solid var(--ts-line); background: #fff; font: inherit; font-size: .9rem; transition: border-color .15s, box-shadow .15s; }
+.ts-search input:focus, .ts-field input:focus, .ts-field textarea:focus { outline: none; border-color: var(--ts-teal); box-shadow: 0 0 0 4px rgba(13,131,131,.12); }
+
+.ts-segment { display: inline-flex; padding: 4px; border-radius: 12px; background: #f1f5f4; }
+.ts-segment button { border: 0; background: transparent; padding: .45rem .8rem; border-radius: 9px; font: inherit; font-size: .85rem; font-weight: 600; color: var(--ts-muted); cursor: pointer; }
+.ts-segment button.is-active { background: #fff; color: var(--ts-ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+/* Tables */
+.ts-table-wrap { overflow-x: auto; }
+.ts-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.ts-table th { text-align: left; padding: .8rem 1.5rem; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ts-muted); background: #f8fbfa; }
+.ts-table td { padding: .9rem 1.5rem; border-top: 1px solid var(--ts-line); vertical-align: middle; }
+.ts-table tbody tr { transition: background .12s; }
+.ts-table tbody tr:hover { background: #f7fcfa; }
+.ts-table tbody tr.is-selected { background: linear-gradient(90deg, rgba(94,210,176,.16), transparent); }
+.ts-table .ts-col-check { width: 52px; padding-right: 0; }
+.ts-table .ts-col-actions { text-align: right; white-space: nowrap; }
+.ts-num { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+.ts-check { appearance: none; width: 20px; height: 20px; border-radius: 6px; border: 2px solid #c9d6d2; background: #fff; cursor: pointer; display: grid; place-items: center; transition: all .15s; }
+.ts-check:checked { background: var(--ts-green); border-color: var(--ts-green); }
+.ts-check:checked::after { content: ''; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.ts-check:indeterminate { background: var(--ts-green); border-color: var(--ts-green); }
+.ts-check:indeterminate::after { content: ''; width: 9px; height: 2px; background: #fff; }
+
+.ts-person { display: flex; align-items: center; gap: .8rem; min-width: 0; }
+.ts-avatar { flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: .85rem; color: #fff; background: linear-gradient(135deg, var(--ts-teal), var(--ts-green)); }
+.ts-person__name { font-weight: 600; }
+.ts-person__sub { color: var(--ts-muted); font-size: .84rem; overflow: hidden; text-overflow: ellipsis; }
+
+.ts-pill { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .7rem; border-radius: 999px; font-size: .78rem; font-weight: 700; }
+.ts-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ts-pill--submitted { background: var(--ts-mint); color: var(--ts-green); }
+.ts-pill--pending { background: var(--ts-amber-bg); color: var(--ts-amber); }
+.ts-pill--expired { background: #f1f3f3; color: #7b8785; }
+.ts-tag { display: inline-block; padding: .25rem .6rem; border-radius: 8px; background: #f1f5f4; color: var(--ts-muted); font-size: .82rem; font-weight: 500; }
+
+.ts-empty { padding: 3.5rem 1.5rem; text-align: center; color: var(--ts-muted); }
+.ts-empty__icon { width: 64px; height: 64px; margin: 0 auto 1rem; display: grid; place-items: center; border-radius: 20px; background: var(--ts-mint); color: var(--ts-green); font-size: 1.5rem; }
+.ts-empty h3 { margin: 0 0 .35rem; color: var(--ts-ink); font-size: 1.05rem; }
+.ts-empty p { margin: 0 0 1.25rem; }
+
+/* Floating selection bar */
+.ts-dock {
+    position: fixed; left: 50%; bottom: 1.5rem; z-index: 900;
+    display: flex; align-items: center; gap: 1rem;
+    padding: .6rem .6rem .6rem 1.25rem; border-radius: 18px;
+    background: rgba(11, 31, 28, .92); color: #fff; backdrop-filter: blur(14px);
+    box-shadow: 0 20px 40px -12px rgba(0,0,0,.45);
+    transform: translate(-50%, 140%); opacity: 0; transition: transform .35s cubic-bezier(.2,.9,.3,1.2), opacity .2s;
+}
+.ts-dock.is-visible { transform: translate(-50%, 0); opacity: 1; }
+.ts-dock strong { font-variant-numeric: tabular-nums; }
+.ts-dock .ts-btn--ghost { background: rgba(255,255,255,.1); color: #fff; }
+.ts-dock .ts-btn--ghost:hover { background: rgba(255,255,255,.18); }
+.ts-dock .ts-btn--primary { background: #5ed2b0; color: #0b1f1c; box-shadow: none; }
+
+/* Dialogs */
+.ts-dialog { width: min(560px, calc(100vw - 2rem)); padding: 0; border: 0; border-radius: var(--ts-r-lg); box-shadow: 0 30px 80px -20px rgba(0,0,0,.45); font-family: 'Inter', system-ui, sans-serif; color: #0b1f1c; }
+.ts-dialog--wide { width: min(820px, calc(100vw - 2rem)); }
+.ts-dialog::backdrop { background: rgba(7, 23, 23, .5); backdrop-filter: blur(4px); }
+.ts-dialog[open] { animation: ts-pop .22s cubic-bezier(.2,.9,.3,1.1); }
+@keyframes ts-pop { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+.ts-dialog__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 1.5rem 1.5rem 0; }
+.ts-dialog__head h2 { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; }
+.ts-dialog__head p { margin: .3rem 0 0; color: #5f716d; font-size: .92rem; }
+.ts-dialog__body { padding: 1.25rem 1.5rem; display: grid; gap: 1rem; max-height: 70vh; overflow-y: auto; }
+.ts-dialog__foot { display: flex; justify-content: flex-end; gap: .6rem; padding: 1rem 1.5rem 1.5rem; }
+
+.ts-field { display: grid; gap: .4rem; }
+.ts-field label { font-weight: 600; font-size: .88rem; }
+.ts-field label small { color: #5f716d; font-weight: 500; }
+.ts-field input, .ts-field textarea { width: 100%; padding: .75rem .9rem; border-radius: 12px; border: 1px solid rgba(11,31,28,.12); font: inherit; font-size: .95rem; background: #fff; transition: border-color .15s, box-shadow .15s; }
+.ts-field textarea { min-height: 110px; resize: vertical; }
+.ts-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+.ts-presets { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ts-preset { border: 1px solid rgba(11,31,28,.12); background: #fff; border-radius: 999px; padding: .4rem .85rem; font: inherit; font-size: .84rem; font-weight: 600; color: #5f716d; cursor: pointer; transition: all .15s; }
+.ts-preset:hover, .ts-preset.is-active { border-color: #0D8383; color: #0D8383; background: #f0fbf8; }
+.ts-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ts-chip { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .7rem .3rem .3rem; border-radius: 999px; background: #e3f5ef; color: #1A6D55; font-size: .84rem; font-weight: 600; }
+.ts-chip span { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: #1A6D55; color: #fff; font-size: .68rem; }
+.ts-note { display: flex; gap: .7rem; padding: .85rem 1rem; border-radius: 14px; background: #f1faf7; color: #1A6D55; font-size: .88rem; line-height: 1.45; }
+
+/* Detail */
+.ts-detail-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
+.ts-kpi { padding: .9rem 1rem; border-radius: 14px; background: #f6faf9; }
+.ts-kpi small { display: block; color: #5f716d; font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+.ts-kpi strong { display: block; margin-top: .25rem; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.ts-detail-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.ts-detail-table th { text-align: left; padding: .6rem .75rem; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: #5f716d; border-bottom: 1px solid rgba(11,31,28,.08); }
+.ts-detail-table td { padding: .65rem .75rem; border-bottom: 1px solid rgba(11,31,28,.06); }
+.ts-detail-table tr.is-weekend td { color: #8a9895; background: #fafcfb; }
+.ts-bar { height: 6px; border-radius: 999px; background: #eef3f2; overflow: hidden; min-width: 80px; }
+.ts-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0D8383, #5ed2b0); }
+.ts-comment { padding: 1rem; border-radius: 14px; background: #fffaf0; border: 1px solid #f5e5c4; white-space: pre-wrap; line-height: 1.5; font-size: .92rem; }
+
+@media (max-width: 900px) {
+    .ts-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ts-search input { width: 100%; }
+    .ts-tools { width: 100%; }
+    .ts-search { flex: 1; }
+    .ts-grid-2, .ts-detail-summary { grid-template-columns: 1fr; }
+    .ts-hide-sm { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ts *, .ts-dialog { animation: none !important; transition: none !important; } }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="ts">
+    <header class="ts-hero">
+        <div class="ts-hero__row">
+            <div>
+                <span class="ts-eyebrow"><i class="fa-regular fa-clock" aria-hidden="true"></i> Time tracking</span>
+                <h1>Timesheets</h1>
+                <p>Manage your employees, send them a secure personal link, and follow their submissions in real time — no login needed on their side.</p>
+            </div>
+            <button type="button" class="ts-btn ts-btn--light" data-open-employee>
+                <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Add employee
+            </button>
+        </div>
+        <div class="ts-stats">
+            <div class="ts-stat"><div class="ts-stat__label">Employees</div><div class="ts-stat__value">{{ employees|length }}</div></div>
+            <div class="ts-stat"><div class="ts-stat__label">Awaiting</div><div class="ts-stat__value">{{ stats.pending }}</div></div>
+            <div class="ts-stat"><div class="ts-stat__label">Submitted</div><div class="ts-stat__value">{{ stats.submitted }}</div></div>
+            <div class="ts-stat"><div class="ts-stat__label">Hours logged</div><div class="ts-stat__value">{{ stats.hours|number_format(1, '.', ' ') }}</div></div>
+        </div>
+    </header>
+
+    {# ---------- Employees ---------- #}
+    <section class="ts-card" aria-labelledby="ts-employees-title">
+        <div class="ts-card__head">
+            <h2 class="ts-card__title" id="ts-employees-title">
+                <i class="fa-solid fa-people-group" aria-hidden="true" style="color:var(--ts-teal)"></i>
+                Employees <span class="ts-count">{{ employees|length }}</span>
+            </h2>
+            <div class="ts-tools">
+                <label class="ts-search">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" id="ts-employee-search" placeholder="Search employees…" aria-label="Search employees">
+                </label>
+                <button type="button" class="ts-btn ts-btn--ghost" data-open-employee>
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Add
+                </button>
+            </div>
+        </div>
+
+        {% if employees is empty %}
+            <div class="ts-empty">
+                <div class="ts-empty__icon"><i class="fa-solid fa-user-plus" aria-hidden="true"></i></div>
+                <h3>No employees yet</h3>
+                <p>Add your first employee to start collecting timesheets.</p>
+                <button type="button" class="ts-btn ts-btn--primary" data-open-employee><i class="fa-solid fa-plus" aria-hidden="true"></i> Add employee</button>
+            </div>
+        {% else %}
+            <div class="ts-table-wrap">
+                <table class="ts-table" id="ts-employee-table">
+                    <thead>
+                        <tr>
+                            <th class="ts-col-check"><input type="checkbox" class="ts-check" id="ts-check-all" aria-label="Select all employees"></th>
+                            <th>Employee</th>
+                            <th class="ts-hide-sm">Position</th>
+                            <th class="ts-hide-sm">Last request</th>
+                            <th class="ts-col-actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for employee in employees %}
+                            {% set last = employee.requests|first %}
+                            <tr data-employee-row
+                                data-id="{{ employee.id }}"
+                                data-name="{{ employee.fullName }}"
+                                data-initials="{{ employee.initials }}"
+                                data-search="{{ (employee.fullName ~ ' ' ~ employee.email ~ ' ' ~ (employee.position ?? ''))|lower }}">
+                                <td class="ts-col-check"><input type="checkbox" class="ts-check" data-employee-check value="{{ employee.id }}" aria-label="Select {{ employee.fullName }}"></td>
+                                <td>
+                                    <div class="ts-person">
+                                        <div class="ts-avatar" aria-hidden="true">{{ employee.initials }}</div>
+                                        <div>
+                                            <div class="ts-person__name">{{ employee.fullName }}</div>
+                                            <div class="ts-person__sub">{{ employee.email }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="ts-hide-sm">{% if employee.position %}<span class="ts-tag">{{ employee.position }}</span>{% else %}<span style="color:var(--ts-muted)">—</span>{% endif %}</td>
+                                <td class="ts-hide-sm">
+                                    {% if last %}
+                                        <span class="ts-pill ts-pill--{{ last.status }}">{{ last.status|capitalize }}</span>
+                                        <span style="color:var(--ts-muted); font-size:.84rem; margin-left:.35rem">{{ last.sentAt|date('d M') }}</span>
+                                    {% else %}
+                                        <span style="color:var(--ts-muted)">Never</span>
+                                    {% endif %}
+                                </td>
+                                <td class="ts-col-actions">
+                                    <button type="button" class="ts-icon-btn" title="Send a timesheet" aria-label="Send a timesheet to {{ employee.fullName }}" data-send-one="{{ employee.id }}"><i class="fa-regular fa-paper-plane" aria-hidden="true"></i></button>
+                                    <button type="button" class="ts-icon-btn" title="Edit" aria-label="Edit {{ employee.fullName }}"
+                                        data-edit-employee
+                                        data-action="{{ path('admin_timesheet_employee_edit', {id: employee.id}) }}"
+                                        data-first-name="{{ employee.firstName }}"
+                                        data-last-name="{{ employee.lastName }}"
+                                        data-email="{{ employee.email }}"
+                                        data-position="{{ employee.position }}"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i></button>
+                                    <button type="button" class="ts-icon-btn ts-icon-btn--danger" title="Delete" aria-label="Delete {{ employee.fullName }}"
+                                        data-confirm-delete
+                                        data-action="{{ path('admin_timesheet_employee_delete', {id: employee.id}) }}"
+                                        data-token="{{ csrf_token('timesheet_employee_delete_' ~ employee.id) }}"
+                                        data-title="Delete {{ employee.fullName }}?"
+                                        data-text="This employee and all their timesheets will be permanently deleted."><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+
+    {# ---------- Timesheets ---------- #}
+    <section class="ts-card" aria-labelledby="ts-requests-title">
+        <div class="ts-card__head">
+            <h2 class="ts-card__title" id="ts-requests-title">
+                <i class="fa-solid fa-table-list" aria-hidden="true" style="color:var(--ts-teal)"></i>
+                Timesheets <span class="ts-count">{{ requests|length }}</span>
+            </h2>
+            <div class="ts-tools">
+                <div class="ts-segment" role="group" aria-label="Filter by status">
+                    <button type="button" class="is-active" data-filter="all">All</button>
+                    <button type="button" data-filter="submitted">Submitted</button>
+                    <button type="button" data-filter="pending">Awaiting</button>
+                    <button type="button" data-filter="expired">Expired</button>
+                </div>
+                <label class="ts-search">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" id="ts-request-search" placeholder="Search timesheets…" aria-label="Search timesheets">
+                </label>
+            </div>
+        </div>
+
+        {% if requests is empty %}
+            <div class="ts-empty">
+                <div class="ts-empty__icon"><i class="fa-regular fa-paper-plane" aria-hidden="true"></i></div>
+                <h3>No timesheets sent yet</h3>
+                <p>Select one or more employees above and send them a timesheet request.</p>
+            </div>
+        {% else %}
+            <div class="ts-table-wrap">
+                <table class="ts-table" id="ts-request-table">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Period</th>
+                            <th>Status</th>
+                            <th>Total</th>
+                            <th class="ts-hide-sm">Days</th>
+                            <th class="ts-hide-sm">Updated</th>
+                            <th class="ts-col-actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for request in requests %}
+                            {% set employee = request.employee %}
+                            <tr data-request-row data-status="{{ request.status }}"
+                                data-search="{{ (employee.fullName ~ ' ' ~ employee.email ~ ' ' ~ request.periodStart|date('d/m/Y') ~ ' ' ~ request.periodEnd|date('d/m/Y'))|lower }}">
+                                <td>
+                                    <div class="ts-person">
+                                        <div class="ts-avatar" aria-hidden="true">{{ employee.initials }}</div>
+                                        <div>
+                                            <div class="ts-person__name">{{ employee.fullName }}</div>
+                                            <div class="ts-person__sub">{{ employee.email }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span style="white-space:nowrap">{{ request.periodStart|date('d M') }} → {{ request.periodEnd|date('d M Y') }}</span></td>
+                                <td><span class="ts-pill ts-pill--{{ request.status }}">{{ {submitted: 'Submitted', pending: 'Awaiting', expired: 'Expired'}[request.status] }}</span></td>
+                                <td class="ts-num">{{ request.submitted ? request.totalHours|number_format(2, '.', ' ') ~ ' h' : '—' }}</td>
+                                <td class="ts-hide-sm">{{ request.submitted ? request.entries|length : '—' }}</td>
+                                <td class="ts-hide-sm" style="color:var(--ts-muted); font-size:.86rem; white-space:nowrap">
+                                    {% if request.submitted %}Submitted {{ request.submittedAt|date('d/m H:i') }}{% else %}Sent {{ request.sentAt|date('d/m H:i') }}{% endif %}
+                                </td>
+                                <td class="ts-col-actions">
+                                    {% if request.submitted %}
+                                        <button type="button" class="ts-btn ts-btn--ghost" style="padding:.5rem .85rem" data-view-request="{{ request.id }}"><i class="fa-regular fa-eye" aria-hidden="true"></i> View</button>
+                                    {% elseif request.status == 'expired' %}
+                                        <button type="button" class="ts-icon-btn" title="Resend" aria-label="Resend to {{ employee.fullName }}" data-send-one="{{ employee.id }}" data-start="{{ request.periodStart|date('Y-m-d') }}" data-end="{{ request.periodEnd|date('Y-m-d') }}"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
+                                    {% endif %}
+                                    <button type="button" class="ts-icon-btn ts-icon-btn--danger" title="Delete" aria-label="Delete this timesheet"
+                                        data-confirm-delete
+                                        data-action="{{ path('admin_timesheet_request_delete', {id: request.id}) }}"
+                                        data-token="{{ csrf_token('timesheet_request_delete_' ~ request.id) }}"
+                                        data-title="Delete this timesheet?"
+                                        data-text="{{ request.submitted ? 'The submitted hours will be permanently deleted.' : 'The link sent to the employee will stop working.' }}"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div class="ts-empty" id="ts-request-empty" hidden><p>No timesheet matches your filters.</p></div>
+            </div>
+        {% endif %}
+    </section>
+</div>
+
+{# Floating selection bar #}
+<div class="ts-dock" id="ts-dock" aria-live="polite">
+    <span><strong id="ts-dock-count">0</strong> selected</span>
+    <button type="button" class="ts-btn ts-btn--ghost" id="ts-dock-clear">Clear</button>
+    <button type="button" class="ts-btn ts-btn--primary" id="ts-dock-send"><i class="fa-regular fa-paper-plane" aria-hidden="true"></i> Send timesheet</button>
+</div>
+
+{# Employee dialog #}
+<dialog class="ts-dialog" id="ts-employee-dialog" aria-labelledby="ts-employee-dialog-title">
+    <form method="post" id="ts-employee-form" action="{{ path('admin_timesheet_employee_new') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('timesheet_employee') }}">
+        <div class="ts-dialog__head">
+            <div>
+                <h2 id="ts-employee-dialog-title">Add employee</h2>
+                <p>They will receive timesheet requests at this email address.</p>
+            </div>
+            <button type="button" class="ts-icon-btn" data-close aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        <div class="ts-dialog__body">
+            <div class="ts-grid-2">
+                <div class="ts-field"><label for="ts-first-name">First name</label><input id="ts-first-name" name="first_name" maxlength="100" required autocomplete="off"></div>
+                <div class="ts-field"><label for="ts-last-name">Last name</label><input id="ts-last-name" name="last_name" maxlength="100" required autocomplete="off"></div>
+            </div>
+            <div class="ts-field"><label for="ts-email">Email</label><input id="ts-email" name="email" type="email" maxlength="180" required autocomplete="off"></div>
+            <div class="ts-field"><label for="ts-position">Position <small>(optional)</small></label><input id="ts-position" name="position" maxlength="120" placeholder="e.g. Consultant" autocomplete="off"></div>
+        </div>
+        <div class="ts-dialog__foot">
+            <button type="button" class="ts-btn ts-btn--ghost" data-close>Cancel</button>
+            <button type="submit" class="ts-btn ts-btn--primary" id="ts-employee-submit">Add employee</button>
+        </div>
+    </form>
+</dialog>
+
+{# Send dialog #}
+<dialog class="ts-dialog" id="ts-send-dialog" aria-labelledby="ts-send-title">
+    <form method="post" action="{{ path('admin_timesheet_send') }}" id="ts-send-form">
+        <input type="hidden" name="_token" value="{{ csrf_token('timesheet_send') }}">
+        <div id="ts-send-ids"></div>
+        <div class="ts-dialog__head">
+            <div>
+                <h2 id="ts-send-title">Send a timesheet request</h2>
+                <p>Each employee receives a unique, secure link — no login required.</p>
+            </div>
+            <button type="button" class="ts-icon-btn" data-close aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        <div class="ts-dialog__body">
+            <div class="ts-field">
+                <label>Recipients</label>
+                <div class="ts-chips" id="ts-send-chips"></div>
+            </div>
+            <div class="ts-field">
+                <label>Period</label>
+                <div class="ts-presets">
+                    <button type="button" class="ts-preset" data-preset="this-week">This week</button>
+                    <button type="button" class="ts-preset" data-preset="last-week">Last week</button>
+                    <button type="button" class="ts-preset" data-preset="this-month">This month</button>
+                    <button type="button" class="ts-preset" data-preset="last-month">Last month</button>
+                </div>
+            </div>
+            <div class="ts-grid-2">
+                <div class="ts-field"><label for="ts-period-start">From</label><input type="date" id="ts-period-start" name="period_start" value="{{ defaultStart|date('Y-m-d') }}" required></div>
+                <div class="ts-field"><label for="ts-period-end">To</label><input type="date" id="ts-period-end" name="period_end" value="{{ defaultEnd|date('Y-m-d') }}" required></div>
+            </div>
+            <div class="ts-field"><label for="ts-subject">Subject</label><input id="ts-subject" name="subject" maxlength="255" value="Please fill in your timesheet" required></div>
+            <div class="ts-field"><label for="ts-message">Message <small>(optional)</small></label><textarea id="ts-message" name="message" maxlength="5000" placeholder="Add a personal note…"></textarea></div>
+            <div class="ts-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Links expire after {{ linkValidityDays }} days and can only be submitted once. Sending again for the same period replaces any unsubmitted link.</span></div>
+        </div>
+        <div class="ts-dialog__foot">
+            <button type="button" class="ts-btn ts-btn--ghost" data-close>Cancel</button>
+            <button type="submit" class="ts-btn ts-btn--primary"><i class="fa-regular fa-paper-plane" aria-hidden="true"></i> Send <span id="ts-send-count"></span></button>
+        </div>
+    </form>
+</dialog>
+
+{# Detail dialog #}
+<dialog class="ts-dialog ts-dialog--wide" id="ts-detail-dialog" aria-labelledby="ts-detail-title">
+    <div class="ts-dialog__head">
+        <div class="ts-person">
+            <div class="ts-avatar" id="ts-detail-avatar" aria-hidden="true"></div>
+            <div>
+                <h2 id="ts-detail-title"></h2>
+                <p id="ts-detail-sub"></p>
+            </div>
+        </div>
+        <button type="button" class="ts-icon-btn" data-close aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </div>
+    <div class="ts-dialog__body" id="ts-detail-body"></div>
+    <div class="ts-dialog__foot">
+        <button type="button" class="ts-btn ts-btn--ghost" id="ts-detail-print"><i class="fa-solid fa-print" aria-hidden="true"></i> Print</button>
+        <button type="button" class="ts-btn ts-btn--primary" data-close>Done</button>
+    </div>
+</dialog>
+
+{# Delete confirmation #}
+<dialog class="ts-dialog" id="ts-confirm-dialog" aria-labelledby="ts-confirm-title">
+    <form method="post" id="ts-confirm-form">
+        <input type="hidden" name="_token" id="ts-confirm-token">
+        <div class="ts-dialog__head">
+            <div>
+                <h2 id="ts-confirm-title"></h2>
+                <p id="ts-confirm-text"></p>
+            </div>
+        </div>
+        <div class="ts-dialog__foot">
+            <button type="button" class="ts-btn ts-btn--ghost" data-close>Cancel</button>
+            <button type="submit" class="ts-btn ts-btn--danger"><i class="fa-regular fa-trash-can" aria-hidden="true"></i> Delete</button>
+        </div>
+    </form>
+</dialog>
+
+<script type="application/json" id="ts-details">{{ details|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}</script>
+
+<script>
+(() => {
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+    const el = (tag, props = {}, children = []) => {
+        const node = Object.assign(document.createElement(tag), props);
+        children.forEach((c) => node.append(c));
+        return node;
+    };
+
+    // Dialog close buttons + click outside
+    $$('dialog.ts-dialog').forEach((dialog) => {
+        $$('[data-close]', dialog).forEach((b) => b.addEventListener('click', () => dialog.close()));
+        dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    });
+
+    /* ---------- Employee add / edit ---------- */
+    const employeeDialog = $('#ts-employee-dialog');
+    const employeeForm = $('#ts-employee-form');
+    const createAction = employeeForm.action;
+
+    $$('[data-open-employee]').forEach((btn) => btn.addEventListener('click', () => {
+        employeeForm.reset();
+        employeeForm.action = createAction;
+        $('#ts-employee-dialog-title').textContent = 'Add employee';
+        $('#ts-employee-submit').textContent = 'Add employee';
+        employeeDialog.showModal();
+        $('#ts-first-name').focus();
+    }));
+
+    $$('[data-edit-employee]').forEach((btn) => btn.addEventListener('click', () => {
+        employeeForm.action = btn.dataset.action;
+        $('#ts-first-name').value = btn.dataset.firstName;
+        $('#ts-last-name').value = btn.dataset.lastName;
+        $('#ts-email').value = btn.dataset.email;
+        $('#ts-position').value = btn.dataset.position || '';
+        $('#ts-employee-dialog-title').textContent = 'Edit employee';
+        $('#ts-employee-submit').textContent = 'Save changes';
+        employeeDialog.showModal();
+    }));
+
+    /* ---------- Delete confirmation ---------- */
+    const confirmDialog = $('#ts-confirm-dialog');
+    $$('[data-confirm-delete]').forEach((btn) => btn.addEventListener('click', () => {
+        $('#ts-confirm-form').action = btn.dataset.action;
+        $('#ts-confirm-token').value = btn.dataset.token;
+        $('#ts-confirm-title').textContent = btn.dataset.title;
+        $('#ts-confirm-text').textContent = btn.dataset.text;
+        confirmDialog.showModal();
+    }));
+
+    /* ---------- Selection ---------- */
+    const rows = $$('[data-employee-row]');
+    const checkAll = $('#ts-check-all');
+    const dock = $('#ts-dock');
+    const selected = () => rows.filter((r) => $('[data-employee-check]', r).checked);
+
+    function syncSelection() {
+        const count = selected().length;
+        rows.forEach((r) => r.classList.toggle('is-selected', $('[data-employee-check]', r).checked));
+        $('#ts-dock-count').textContent = count;
+        dock.classList.toggle('is-visible', count > 0);
+        if (checkAll) {
+            const visible = rows.filter((r) => !r.hidden);
+            const visibleChecked = visible.filter((r) => $('[data-employee-check]', r).checked).length;
+            checkAll.checked = visible.length > 0 && visibleChecked === visible.length;
+            checkAll.indeterminate = visibleChecked > 0 && visibleChecked < visible.length;
+        }
+    }
+
+    rows.forEach((row) => {
+        $('[data-employee-check]', row).addEventListener('change', syncSelection);
+        row.addEventListener('click', (e) => {
+            if (e.target.closest('button, input, a')) return;
+            const cb = $('[data-employee-check]', row);
+            cb.checked = !cb.checked;
+            syncSelection();
+        });
+    });
+    checkAll?.addEventListener('change', () => {
+        rows.filter((r) => !r.hidden).forEach((r) => { $('[data-employee-check]', r).checked = checkAll.checked; });
+        syncSelection();
+    });
+    $('#ts-dock-clear').addEventListener('click', () => {
+        rows.forEach((r) => { $('[data-employee-check]', r).checked = false; });
+        syncSelection();
+    });
+
+    $('#ts-employee-search')?.addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        rows.forEach((r) => { r.hidden = !r.dataset.search.includes(q); });
+        syncSelection();
+    });
+
+    /* ---------- Send dialog ---------- */
+    const sendDialog = $('#ts-send-dialog');
+    const startInput = $('#ts-period-start');
+    const endInput = $('#ts-period-end');
+    const defaults = { start: startInput.value, end: endInput.value };
+    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    function openSend(ids, period) {
+        const idsBox = $('#ts-send-ids');
+        const chips = $('#ts-send-chips');
+        idsBox.replaceChildren();
+        chips.replaceChildren();
+        ids.forEach((id) => {
+            const row = rows.find((r) => r.dataset.id === String(id));
+            idsBox.append(el('input', { type: 'hidden', name: 'employee_ids[]', value: id }));
+            if (row) chips.append(el('span', { className: 'ts-chip' }, [el('span', { textContent: row.dataset.initials }), row.dataset.name]));
+        });
+        $('#ts-send-count').textContent = ids.length > 1 ? `(${ids.length})` : '';
+        startInput.value = period?.start || defaults.start;
+        endInput.value = period?.end || defaults.end;
+        highlightPreset();
+        sendDialog.showModal();
+    }
+
+    $('#ts-dock-send').addEventListener('click', () => openSend(selected().map((r) => r.dataset.id)));
+    $$('[data-send-one]').forEach((btn) => btn.addEventListener('click', () => {
+        openSend([btn.dataset.sendOne], btn.dataset.start ? { start: btn.dataset.start, end: btn.dataset.end } : null);
+    }));
+
+    const presets = {
+        'this-week': () => { const d = new Date(); const s = new Date(d); s.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const e = new Date(s); e.setDate(s.getDate() + 6); return [s, e]; },
+        'last-week': () => { const [s, e] = presets['this-week'](); s.setDate(s.getDate() - 7); e.setDate(e.getDate() - 7); return [s, e]; },
+        'this-month': () => { const d = new Date(); return [new Date(d.getFullYear(), d.getMonth(), 1), new Date(d.getFullYear(), d.getMonth() + 1, 0)]; },
+        'last-month': () => { const d = new Date(); return [new Date(d.getFullYear(), d.getMonth() - 1, 1), new Date(d.getFullYear(), d.getMonth(), 0)]; },
+    };
+    function highlightPreset() {
+        $$('[data-preset]').forEach((b) => {
+            const [s, e] = presets[b.dataset.preset]();
+            b.classList.toggle('is-active', iso(s) === startInput.value && iso(e) === endInput.value);
+        });
+    }
+    $$('[data-preset]').forEach((btn) => btn.addEventListener('click', () => {
+        const [s, e] = presets[btn.dataset.preset]();
+        startInput.value = iso(s);
+        endInput.value = iso(e);
+        highlightPreset();
+    }));
+    [startInput, endInput].forEach((i) => i.addEventListener('change', () => { endInput.min = startInput.value; highlightPreset(); }));
+
+    /* ---------- Timesheets filter ---------- */
+    const requestRows = $$('[data-request-row]');
+    let statusFilter = 'all';
+    function filterRequests() {
+        const q = ($('#ts-request-search')?.value || '').trim().toLowerCase();
+        let shown = 0;
+        requestRows.forEach((r) => {
+            const visible = (statusFilter === 'all' || r.dataset.status === statusFilter) && r.dataset.search.includes(q);
+            r.hidden = !visible;
+            if (visible) shown++;
+        });
+        const empty = $('#ts-request-empty');
+        if (empty) empty.hidden = shown > 0;
+    }
+    $$('[data-filter]').forEach((btn) => btn.addEventListener('click', () => {
+        $$('[data-filter]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        statusFilter = btn.dataset.filter;
+        filterRequests();
+    }));
+    $('#ts-request-search')?.addEventListener('input', filterRequests);
+
+    /* ---------- Detail view ---------- */
+    const details = JSON.parse($('#ts-details').textContent || '{}');
+    const detailDialog = $('#ts-detail-dialog');
+    const fmtDate = (s, opts) => new Date(s + 'T00:00:00').toLocaleDateString(undefined, opts);
+    const fmtHours = (h) => `${Number(h).toFixed(2)} h`;
+
+    $$('[data-view-request]').forEach((btn) => btn.addEventListener('click', () => {
+        const d = details[btn.dataset.viewRequest];
+        if (!d) return;
+        $('#ts-detail-avatar').textContent = d.initials;
+        $('#ts-detail-title').textContent = d.name;
+        $('#ts-detail-sub').textContent = `${fmtDate(d.start, { day: 'numeric', month: 'short' })} → ${fmtDate(d.end, { day: 'numeric', month: 'short', year: 'numeric' })} · submitted ${d.submittedAt}`;
+
+        const body = $('#ts-detail-body');
+        body.replaceChildren();
+        const max = Math.max(8, ...d.entries.map((e) => e.hours));
+        const kpi = (label, value) => el('div', { className: 'ts-kpi' }, [el('small', { textContent: label }), el('strong', { textContent: value })]);
+        const worked = d.entries.filter((e) => e.hours > 0).length;
+        body.append(el('div', { className: 'ts-detail-summary' }, [
+            kpi('Total', fmtHours(d.total)),
+            kpi('Days worked', String(worked)),
+            kpi('Daily average', worked ? fmtHours(d.total / worked) : '—'),
+        ]));
+
+        const tbody = el('tbody');
+        d.entries.forEach((e) => {
+            const day = new Date(e.date + 'T00:00:00').getDay();
+            const bar = el('div', { className: 'ts-bar' }, [el('span', { style: `width:${Math.min(100, (e.hours / max) * 100)}%` })]);
+            tbody.append(el('tr', { className: day === 0 || day === 6 ? 'is-weekend' : '' }, [
+                el('td', { textContent: fmtDate(e.date, { weekday: 'short', day: '2-digit', month: 'short' }), style: 'white-space:nowrap' }),
+                el('td', { textContent: fmtHours(e.hours), className: 'ts-num' }),
+                el('td', {}, [bar]),
+                el('td', { textContent: e.activity || '—' }),
+            ]));
+        });
+        const head = el('thead', {}, [el('tr', {}, ['Date', 'Hours', '', 'Activity'].map((t) => el('th', { textContent: t })))]);
+        body.append(el('div', { className: 'ts-table-wrap' }, [el('table', { className: 'ts-detail-table' }, [head, tbody])]));
+
+        if (d.comment) {
+            body.append(el('div', { className: 'ts-field' }, [el('label', { textContent: 'Comment' }), el('div', { className: 'ts-comment', textContent: d.comment })]));
+        }
+        detailDialog.showModal();
+    }));
+
+    $('#ts-detail-print').addEventListener('click', () => {
+        const win = window.open('', '_blank', 'width=900,height=700');
+        if (!win) return;
+        win.document.write('<!DOCTYPE html><title>Timesheet</title><style>body{font-family:Inter,Arial,sans-serif;padding:24px;color:#0b1f1c}table{width:100%;border-collapse:collapse}th,td{padding:6px 8px;border-bottom:1px solid #ddd;text-align:left}.ts-bar{display:none}.ts-detail-summary{display:flex;gap:24px;margin-bottom:16px}small{display:block;color:#666}</style>');
+        win.document.write('<h2></h2><p></p>');
+        win.document.querySelector('h2').textContent = $('#ts-detail-title').textContent;
+        win.document.querySelector('p').textContent = $('#ts-detail-sub').textContent;
+        win.document.body.append(win.document.importNode($('#ts-detail-body'), true));
+        win.document.close();
+        win.focus();
+        win.print();
+    });
+
+    syncSelection();
+})();
+</script>
+{% endblock %}

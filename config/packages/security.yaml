@@ -48,6 +48,9 @@ security:
         - { path: ^/profile/[0-9]+/?$, roles: PUBLIC_ACCESS, methods: [GET] }
         - { path: ^/profile/cover/?$, roles: IS_AUTHENTICATED_FULLY, methods: [POST] }
 
+        # Timesheet filled from a personal emailed link (token checked in the controller)
+        - { path: '^/timesheet/[a-f0-9]{64}$', roles: PUBLIC_ACCESS }
+
         # API sécurisée
         - { path: ^/api/, roles: IS_AUTHENTICATED_FULLY }
 

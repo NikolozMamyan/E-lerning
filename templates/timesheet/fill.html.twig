@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>Timesheet · Les Consultants</title>
+    <link rel="icon" href="{{ asset('images/logo.png') }}" type="image/png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --ink: #0b1f1c; --muted: #5f716d; --line: rgba(11,31,28,.08);
+            --green: #1A6D55; --teal: #0D8383; --mint: #e3f5ef; --accent: #5ed2b0;
+            --red: #c2413b; --red-bg: #fdecea;
+            --shadow: 0 1px 2px rgba(11,31,28,.04), 0 20px 50px -20px rgba(11,31,28,.22);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; min-height: 100vh; font-family: 'Inter', system-ui, sans-serif; color: var(--ink);
+            background:
+                radial-gradient(40% 50% at 100% 0%, rgba(94,210,176,.28), transparent 70%),
+                radial-gradient(40% 50% at 0% 100%, rgba(13,131,131,.16), transparent 70%),
+                #f4f8f7;
+        }
+        .wrap { max-width: 880px; margin: 0 auto; padding: 2rem 1rem 8rem; }
+        .brand { display: flex; align-items: center; gap: .75rem; margin-bottom: 1.5rem; }
+        .brand img { height: 40px; }
+        .brand span { font-weight: 700; color: var(--green); letter-spacing: .02em; }
+
+        .hero {
+            position: relative; overflow: hidden; padding: 2rem; border-radius: 28px; color: #fff;
+            background:
+                radial-gradient(60% 120% at 100% 0%, rgba(94,210,176,.55), transparent 60%),
+                linear-gradient(135deg, #0f4d3d, #1A6D55 55%, #0D8383);
+            box-shadow: var(--shadow);
+        }
+        .hero::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.12) 1px, transparent 1px); background-size: 18px 18px; mask-image: linear-gradient(90deg, transparent, #000 70%); pointer-events: none; }
+        .hero > * { position: relative; z-index: 1; }
+        .eyebrow { display: inline-flex; gap: .5rem; align-items: center; padding: .35rem .8rem; border-radius: 999px; background: rgba(255,255,255,.15); font-size: .8rem; font-weight: 600; }
+        .hero h1 { margin: .9rem 0 .4rem; font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 800; letter-spacing: -.03em; }
+        .hero p { margin: 0; opacity: .88; line-height: 1.55; }
+        .hero-meta { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.25rem; }
+        .hero-meta span { display: inline-flex; gap: .45rem; align-items: center; padding: .45rem .8rem; border-radius: 12px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); font-size: .86rem; font-weight: 600; }
+        .message { margin-top: 1.25rem; padding: 1rem 1.1rem; border-radius: 16px; background: rgba(255,255,255,.12); white-space: pre-wrap; line-height: 1.5; font-size: .94rem; }
+
+        .card { margin-top: 1.25rem; background: rgba(255,255,255,.85); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); overflow: hidden; }
+        .card-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.15rem 1.4rem; border-bottom: 1px solid var(--line); }
+        .card-head h2 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+        .quick { display: flex; gap: .5rem; flex-wrap: wrap; }
+        .chip-btn { border: 1px solid rgba(11,31,28,.12); background: #fff; border-radius: 999px; padding: .42rem .85rem; font: inherit; font-size: .83rem; font-weight: 600; color: var(--muted); cursor: pointer; transition: all .15s; }
+        .chip-btn:hover { border-color: var(--teal); color: var(--teal); background: #f0fbf8; }
+        .chip-btn input { width: 52px; border: 0; padding: 0 0 0 .3rem; font: inherit; color: var(--ink); background: transparent; }
+
+        .day { display: grid; grid-template-columns: 120px 150px 1fr; gap: 1rem; align-items: center; padding: .7rem 1.4rem; border-top: 1px solid var(--line); transition: background .15s; }
+        .day:first-child { border-top: 0; }
+        .day:focus-within { background: #f5fcfa; }
+        .day.is-weekend { background: #fafcfb; }
+        .day.is-weekend .day-name { color: #93a19e; }
+        .day.is-filled .day-dot { background: var(--accent); box-shadow: 0 0 0 4px rgba(94,210,176,.2); }
+        .day-label { display: flex; align-items: center; gap: .7rem; }
+        .day-dot { width: 8px; height: 8px; border-radius: 50%; background: #d4dedb; transition: all .2s; flex-shrink: 0; }
+        .day-name { font-weight: 700; font-size: .95rem; }
+        .day-date { color: var(--muted); font-size: .82rem; }
+
+        .stepper { display: flex; align-items: center; border: 1px solid rgba(11,31,28,.12); border-radius: 12px; background: #fff; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+        .stepper:focus-within { border-color: var(--teal); box-shadow: 0 0 0 4px rgba(13,131,131,.12); }
+        .stepper button { width: 36px; height: 42px; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: .8rem; }
+        .stepper button:hover { color: var(--green); background: var(--mint); }
+        .stepper input { width: 100%; min-width: 0; border: 0; text-align: center; font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; padding: .6rem 0; background: transparent; -moz-appearance: textfield; }
+        .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .stepper input:focus { outline: none; }
+        .activity { width: 100%; padding: .7rem .9rem; border-radius: 12px; border: 1px solid rgba(11,31,28,.12); font: inherit; font-size: .93rem; background: #fff; transition: border-color .15s, box-shadow .15s; }
+        .activity:focus, textarea:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 4px rgba(13,131,131,.12); }
+        .week-sep { padding: .5rem 1.4rem; background: #f3f7f6; color: var(--muted); font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; border-top: 1px solid var(--line); }
+
+        .comment { padding: 1.25rem 1.4rem; }
+        .comment label { display: block; font-weight: 600; margin-bottom: .5rem; }
+        textarea { width: 100%; min-height: 100px; padding: .85rem 1rem; border-radius: 14px; border: 1px solid rgba(11,31,28,.12); font: inherit; resize: vertical; }
+
+        .error { display: flex; gap: .7rem; align-items: center; margin-top: 1.25rem; padding: 1rem 1.15rem; border-radius: 16px; background: var(--red-bg); color: var(--red); font-weight: 600; }
+
+        .dock {
+            position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); z-index: 10;
+            width: min(880px, calc(100vw - 2rem)); display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+            padding: .7rem .7rem .7rem 1.4rem; border-radius: 20px; background: rgba(11,31,28,.92); color: #fff; backdrop-filter: blur(14px);
+            box-shadow: 0 20px 40px -12px rgba(0,0,0,.45);
+        }
+        .dock-total small { display: block; opacity: .7; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+        .dock-total strong { font-size: 1.45rem; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+        .dock-total em { font-style: normal; opacity: .7; font-size: .88rem; margin-left: .5rem; }
+        .btn { display: inline-flex; align-items: center; gap: .55rem; border: 0; border-radius: 14px; padding: .85rem 1.35rem; font: inherit; font-weight: 700; cursor: pointer; transition: transform .15s, filter .15s; }
+        .btn:active { transform: scale(.97); }
+        .btn-primary { background: var(--accent); color: var(--ink); }
+        .btn-primary:hover { filter: brightness(1.05); }
+        .btn-ghost { background: var(--mint); color: var(--green); }
+
+        .state { margin-top: 3rem; text-align: center; padding: 3rem 1.5rem; }
+        .state-icon { width: 84px; height: 84px; margin: 0 auto 1.25rem; display: grid; place-items: center; border-radius: 28px; font-size: 2rem; }
+        .state-icon.ok { background: var(--mint); color: var(--green); animation: pop .5s cubic-bezier(.2,.9,.3,1.4); }
+        .state-icon.ko { background: #f1f3f3; color: #7b8785; }
+        @keyframes pop { from { transform: scale(.4); opacity: 0; } }
+        .state h1 { margin: 0 0 .5rem; font-size: 1.7rem; letter-spacing: -.02em; }
+        .state p { margin: 0 auto; max-width: 440px; color: var(--muted); line-height: 1.55; }
+        .recap { display: inline-flex; gap: 1.5rem; margin-top: 1.5rem; padding: 1rem 1.5rem; border-radius: 18px; background: #fff; border: 1px solid var(--line); }
+        .recap small { display: block; color: var(--muted); font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+        .recap strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+
+        @media (max-width: 640px) {
+            .day { grid-template-columns: 1fr 130px; gap: .6rem; }
+            .day .activity { grid-column: 1 / -1; }
+            .hero { padding: 1.5rem; border-radius: 22px; }
+            .dock-total em { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div class="brand"><img src="{{ asset('images/logo.png') }}" alt="Les Consultants"></div>
+
+    {% if timesheet is null or timesheet.status == 'expired' %}
+        <div class="card state">
+            <div class="state-icon ko"><i class="fa-solid fa-link-slash" aria-hidden="true"></i></div>
+            <h1>{{ timesheet is null ? 'Link not valid' : 'This link has expired' }}</h1>
+            <p>{{ timesheet is null ? 'This timesheet link does not exist or has been replaced by a newer one.' : 'The deadline to fill in this timesheet has passed.' }} Please contact your administrator to receive a new link.</p>
+        </div>
+    {% elseif timesheet.submitted %}
+        <div class="card state">
+            <div class="state-icon ok"><i class="fa-solid fa-check" aria-hidden="true"></i></div>
+            <h1>Thank you, {{ timesheet.employee.firstName }}!</h1>
+            <p>Your timesheet has been submitted on {{ timesheet.submittedAt|date('d/m/Y \\a\\t H:i') }}. You can close this page.</p>
+            <div class="recap">
+                <div><small>Period</small><strong>{{ timesheet.periodStart|date('d/m') }} – {{ timesheet.periodEnd|date('d/m/Y') }}</strong></div>
+                <div><small>Total</small><strong>{{ timesheet.totalHours|number_format(2, '.', ' ') }} h</strong></div>
+            </div>
+        </div>
+    {% else %}
+        <header class="hero">
+            <span class="eyebrow"><i class="fa-solid fa-lock" aria-hidden="true"></i> Secure personal link</span>
+            <h1>Hi {{ timesheet.employee.firstName }}, fill in your timesheet</h1>
+            <p>Enter the hours you worked each day and a short description. Leave days off empty.</p>
+            <div class="hero-meta">
+                <span><i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ timesheet.periodStart|date('d M') }} → {{ timesheet.periodEnd|date('d M Y') }}</span>
+                <span><i class="fa-regular fa-hourglass-half" aria-hidden="true"></i> Due by {{ timesheet.expiresAt|date('d M Y') }}</span>
+            </div>
+            {% if timesheet.message %}<div class="message">{{ timesheet.message }}</div>{% endif %}
+        </header>
+
+        {% if error %}
+            <div class="error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ error }}</div>
+        {% endif %}
+
+        <form method="post" id="ts-form" autocomplete="off">
+            <input type="hidden" name="_token" value="{{ csrf_token('timesheet_fill') }}">
+
+            <section class="card">
+                <div class="card-head">
+                    <h2>Daily hours</h2>
+                    <div class="quick">
+                        <label class="chip-btn" title="Hours applied to every weekday">
+                            <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                            <input type="number" id="ts-default-hours" value="8" min="0" max="24" step="0.25" aria-label="Default hours">h
+                        </label>
+                        <button type="button" class="chip-btn" id="ts-fill-weekdays">Fill weekdays</button>
+                        <button type="button" class="chip-btn" id="ts-clear">Clear all</button>
+                    </div>
+                </div>
+
+                <div id="ts-days">
+                    {% for day in timesheet.days %}
+                        {% set key = day|date('Y-m-d') %}
+                        {% set weekend = day|date('N') >= 6 %}
+                        {% if not loop.first and day|date('N') == 1 %}
+                            <div class="week-sep">Week {{ day|date('W') }}</div>
+                        {% endif %}
+                        <div class="day{{ weekend ? ' is-weekend' }}" data-day data-weekend="{{ weekend ? 1 : 0 }}">
+                            <div class="day-label">
+                                <span class="day-dot" aria-hidden="true"></span>
+                                <div>
+                                    <div class="day-name">{{ day|date('l') }}</div>
+                                    <div class="day-date">{{ day|date('d M Y') }}</div>
+                                </div>
+                            </div>
+                            <div class="stepper">
+                                <button type="button" data-step="-0.5" aria-label="Remove 30 minutes"><i class="fa-solid fa-minus"></i></button>
+                                <input type="number" name="hours[{{ key }}]" min="0" max="24" step="0.25" inputmode="decimal" placeholder="0" value="{{ old.hours[key] ?? '' }}" aria-label="Hours on {{ day|date('l d M') }}" data-hours>
+                                <button type="button" data-step="0.5" aria-label="Add 30 minutes"><i class="fa-solid fa-plus"></i></button>
+                            </div>
+                            <input type="text" class="activity" name="activity[{{ key }}]" maxlength="255" placeholder="{{ weekend ? 'Weekend' : 'What did you work on?' }}" value="{{ old.activity[key] ?? '' }}" aria-label="Activity on {{ day|date('l d M') }}">
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="comment">
+                    <label for="ts-comment">Comment <span style="color:var(--muted); font-weight:500">(optional)</span></label>
+                    <textarea id="ts-comment" name="comment" maxlength="2000" placeholder="Anything to add? Leave, sick days, overtime…">{{ old.comment ?? '' }}</textarea>
+                </div>
+            </section>
+
+            <div class="dock">
+                <div class="dock-total">
+                    <small>Total</small>
+                    <strong id="ts-total">0.00 h</strong><em id="ts-days-count">0 days</em>
+                </div>
+                <button type="submit" class="btn btn-primary"><i class="fa-regular fa-paper-plane" aria-hidden="true"></i> Submit timesheet</button>
+            </div>
+        </form>
+
+        <script>
+        (() => {
+            const days = [...document.querySelectorAll('[data-day]')];
+            const totalEl = document.getElementById('ts-total');
+            const countEl = document.getElementById('ts-days-count');
+            const val = (input) => parseFloat(String(input.value).replace(',', '.')) || 0;
+
+            function refresh() {
+                let total = 0, count = 0;
+                days.forEach((d) => {
+                    const h = val(d.querySelector('[data-hours]'));
+                    d.classList.toggle('is-filled', h > 0);
+                    total += h;
+                    if (h > 0) count++;
+                });
+                totalEl.textContent = total.toFixed(2) + ' h';
+                countEl.textContent = count + (count === 1 ? ' day' : ' days');
+            }
+
+            days.forEach((d) => {
+                const input = d.querySelector('[data-hours]');
+                input.addEventListener('input', refresh);
+                d.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => {
+                    const next = Math.min(24, Math.max(0, val(input) + parseFloat(b.dataset.step)));
+                    input.value = next === 0 ? '' : next;
+                    refresh();
+                }));
+            });
+
+            document.getElementById('ts-fill-weekdays').addEventListener('click', () => {
+                const h = Math.min(24, Math.max(0, val(document.getElementById('ts-default-hours'))));
+                days.filter((d) => d.dataset.weekend === '0').forEach((d) => {
+                    const input = d.querySelector('[data-hours]');
+                    if (!input.value) input.value = h;
+                });
+                refresh();
+            });
+
+            document.getElementById('ts-clear').addEventListener('click', () => {
+                days.forEach((d) => { d.querySelectorAll('input').forEach((i) => { i.value = ''; }); });
+                refresh();
+            });
+
+            let submitting = false;
+            document.getElementById('ts-form').addEventListener('submit', (e) => {
+                if (submitting) { e.preventDefault(); return; }
+                const total = days.reduce((sum, d) => sum + val(d.querySelector('[data-hours]')), 0);
+                if (!window.confirm(`Submit ${total.toFixed(2)} hours? You won't be able to change it afterwards.`)) {
+                    e.preventDefault();
+                    return;
+                }
+                submitting = true;
+            });
+
+            refresh();
+        })();
+        </script>
+    {% endif %}
+</div>
+</body>
+</html>
