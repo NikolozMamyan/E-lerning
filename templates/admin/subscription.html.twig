@@ -172,7 +172,9 @@
                             </span>
                         {% endif %}
 
-                        <a href="{{ path('admin_subscription_toggle', {id: sub.id}) }}" style="
+                        <form method="post" action="{{ path('admin_subscription_toggle', {id: sub.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('toggle_subscription_' ~ sub.id) }}">
+                        <button type="submit" style="border:0; cursor:pointer; font-family:inherit;
                             padding: 0.625rem 1.25rem;
                             background: {{ sub.isActive ? 'var(--grey)' : 'var(--teal)' }};
                             color: var(--white);
@@ -188,7 +190,8 @@
                             {% else %}
                                 Activer
                             {% endif %}
-                        </a>
+                        </button>
+                        </form>
                     </div>
                 </div>
             {% endfor %}

@@ -7,6 +7,7 @@ use App\Entity\Comment;
 use App\Entity\Notification;
 use App\Entity\User;
 use App\Service\MailerService;
+use App\Service\ArticleImageStorage;
 use App\Service\LinkPreviewService;
 use App\Service\NotificationService;
 use App\Repository\ArticleRepository;
@@ -95,7 +96,7 @@ public function loadMore(Request $request, ArticleRepository $articleRepository)
     #[Route('/create', name: 'article_create', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
     public function create(Request $request, EntityManagerInterface $em,  NotificationService $notificationService,
-    MailerService $mailer): Response
+    MailerService $mailer, ArticleImageStorage $imageStorage): Response
     {
         $title = trim($request->request->get('title', ''));
         $description = trim($request->request->get('description', ''));
@@ -122,12 +123,11 @@ if ($existing) {
         // Image upload
         $imageFile = $request->files->get('image');
         if ($imageFile) {
-            $newName = uniqid() . '.' . $imageFile->guessExtension();
             try {
-                $imageFile->move($this->getParameter('articles_dir'), $newName);
-                $article->setImage($newName);
-            } catch (FileException $e) {
-                $this->addFlash('error', 'Image upload error');
+                $article->setImage($imageStorage->store($imageFile));
+            } catch (\InvalidArgumentException|\RuntimeException $e) {
+                $this->addFlash('error', $e->getMessage());
+                return $this->redirectToRoute('article_feed');
             }
         }
         // Video upload
@@ -340,7 +340,7 @@ if (mb_strlen($content) > 220) {
 
 #[Route('/{id}/edit', name: 'article_edit')]
 #[IsGranted('ROLE_USER')]
-public function edit(Article $article, Request $request, EntityManagerInterface $em): Response
+public function edit(Article $article, Request $request, EntityManagerInterface $em, ArticleImageStorage $imageStorage): Response
 {
     if ($this->getUser() !== $article->getAuthor()) {
         throw $this->createAccessDeniedException('You are not allowed to edit this article');
@@ -372,6 +372,12 @@ public function edit(Article $article, Request $request, EntityManagerInterface 
 
         // ---- IMAGE UPLOAD ----
         if ($imageFile) {
+            try {
+                $newFilename = $imageStorage->store($imageFile);
+            } catch (\InvalidArgumentException|\RuntimeException $e) {
+                $this->addFlash('error', $e->getMessage());
+                return $this->redirectToRoute('article_edit', ['id' => $article->getId()]);
+            }
             // Supprimer l'ancienne image si elle existe
             if ($article->getImage()) {
                 $oldImagePath = $this->getParameter('articles_dir') . '/' . $article->getImage();
@@ -388,12 +394,6 @@ public function edit(Article $article, Request $request, EntityManagerInterface 
                 }
                 $article->setVideo(null);
             }
-
-            $newFilename = uniqid() . '_' . $imageFile->getClientOriginalName();
-            $imageFile->move(
-                $this->getParameter('articles_dir'),
-                $newFilename
-            );
 
             $article->setImage($newFilename);
         }

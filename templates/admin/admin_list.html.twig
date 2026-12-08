@@ -116,6 +116,7 @@
                                       method="POST"
                                       class="inline-form"
                                       onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cet article ?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('admin_delete_article_' ~ article.id) }}">
                                     <button class="btn btn-delete">
                                         <i class="fas fa-trash"></i> Supprimer
                                     </button>

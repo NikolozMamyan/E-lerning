@@ -38,6 +38,7 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/admin', name: 'admin_')]
+#[IsGranted('ROLE_ADMIN')]
 class AdminController extends AbstractController
 {
     private const ADMIN_MAIL_SENDER = 'contact@elearning-lesconsultants.com';
@@ -206,10 +207,11 @@ public function manageEnrollments(Request $request, EntityManagerInterface $em):
 }
 
 
-#[Route('/enrollment/new/{courseId}/{userId}', name: 'enrollment_new', methods: ['POST', 'GET'])]
+#[Route('/enrollment/new/{courseId}/{userId}', name: 'enrollment_new', methods: ['POST'])]
 public function createEnrollment(
     int $courseId,
     int $userId,
+    Request $request,
     EntityManagerInterface $em
 ): Response {
 
@@ -217,6 +219,9 @@ public function createEnrollment(
 if (!in_array('ROLE_ADMIN', $admin->getRoles())) {
     return $this->redirectToRoute('show_login');
 }
+    if (!$this->isCsrfTokenValid('admin_enrollment_'.$courseId.'_'.$userId, $request->request->getString('_token'))) {
+        throw $this->createAccessDeniedException('Invalid CSRF token.');
+    }
     $user = $em->getRepository(User::class)->find($userId);
     $course = $em->getRepository(Course::class)->find($courseId);
 
@@ -256,6 +261,10 @@ public function bulkEnrollment(Request $request, EntityManagerInterface $em): Re
     $admin = $this->getUser();
     if (!in_array('ROLE_ADMIN', $admin->getRoles())) {
         return $this->redirectToRoute('show_login');
+    }
+
+    if (!$this->isCsrfTokenValid('admin_enrollment_bulk', $request->request->getString('_token'))) {
+        throw $this->createAccessDeniedException('Invalid CSRF token.');
     }
 
     $courseIds = $request->request->all('courseIds');
@@ -330,9 +339,10 @@ public function bulkEnrollment(Request $request, EntityManagerInterface $em): Re
     ]);
     }
 
-    #[Route('/subscription/toggle/{id}', name: 'subscription_toggle')]
+    #[Route('/subscription/toggle/{id}', name: 'subscription_toggle', methods: ['POST'])]
 public function toggleSubscription(
     Subscription $subscription,
+    Request $request,
     EntityManagerInterface $em
 ) {
     $admin = $this->getUser();
@@ -340,8 +350,9 @@ public function toggleSubscription(
         return $this->redirectToRoute('show_login');
     }
 
-
-
+    if (!$this->isCsrfTokenValid('toggle_subscription_'.$subscription->getId(), $request->request->getString('_token'))) {
+        throw $this->createAccessDeniedException('Invalid CSRF token.');
+    }
 $subscription->setIsActive(!$subscription->getIsActive());
     
 
@@ -682,8 +693,11 @@ public function bulkEmail(
 
     #[Route('/comments/{id}/delete', name: 'comment_delete', methods: ['POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function deleteComment(Comment $comment, EntityManagerInterface $em): Response
+    public function deleteComment(Comment $comment, Request $request, EntityManagerInterface $em): Response
     {
+        if (!$this->isCsrfTokenValid('admin_delete_comment_'.$comment->getId(), $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
         $articleId = $comment->getArticle()->getId();
 
         $em->remove($comment);
@@ -696,8 +710,11 @@ public function bulkEmail(
 
     #[Route('/articles/{id}/delete', name: 'article_delete_admin', methods: ['POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function deleteArticle(Article $article, EntityManagerInterface $em): Response
+    public function deleteArticle(Article $article, Request $request, EntityManagerInterface $em): Response
     {
+        if (!$this->isCsrfTokenValid('admin_delete_article_'.$article->getId(), $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
         $em->remove($article);
         $em->flush();
 

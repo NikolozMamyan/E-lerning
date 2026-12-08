@@ -188,7 +188,7 @@ h2 {
 
         <!-- DESCRIPTION / QUILL -->
         <div id="editor"></div>
-        <textarea id="editor-output" name="description" hidden>{{ article.description|raw }}</textarea>
+        <textarea id="editor-output" name="description" hidden>{{ article.description|sanitize_html('app.community_content_sanitizer')|e }}</textarea>
 
         <!-- IMAGE SECTION -->
         <div class="media-section">

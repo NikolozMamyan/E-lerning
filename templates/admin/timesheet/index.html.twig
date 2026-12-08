@@ -506,8 +506,17 @@
 
     // Dialog close buttons + click outside
     $$('dialog.ts-dialog').forEach((dialog) => {
+        let startedOnBackdrop = false;
+        const isBackdrop = (event) => {
+            const bounds = dialog.getBoundingClientRect();
+            return event.target === dialog && (event.clientX < bounds.left || event.clientX >= bounds.right || event.clientY < bounds.top || event.clientY >= bounds.bottom);
+        };
         $$('[data-close]', dialog).forEach((b) => b.addEventListener('click', () => dialog.close()));
-        dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+        dialog.addEventListener('pointerdown', (event) => { startedOnBackdrop = isBackdrop(event); });
+        dialog.addEventListener('click', (event) => {
+            if (startedOnBackdrop && isBackdrop(event)) dialog.close();
+            startedOnBackdrop = false;
+        });
     });
 
     /* ---------- Employee add / edit ---------- */

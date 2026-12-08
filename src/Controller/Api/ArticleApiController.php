@@ -11,6 +11,7 @@ use App\Repository\NotificationRepository;
 use App\Service\LinkPreviewService;
 use App\Service\LearnerArticlePresenter;
 use App\Service\ArticlePublicationNotifier;
+use App\Service\ArticleImageStorage;
 use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -68,7 +69,8 @@ public function list(Request $request, ArticleRepository $repo): JsonResponse
     public function create(
         Request $request,
         EntityManagerInterface $em,
-        ArticlePublicationNotifier $publicationNotifier
+        ArticlePublicationNotifier $publicationNotifier,
+        ArticleImageStorage $imageStorage,
     ): JsonResponse {
         $title = trim((string) $request->request->get('title', ''));
         $description = trim((string) $request->request->get('description', ''));
@@ -96,11 +98,11 @@ public function list(Request $request, ArticleRepository $repo): JsonResponse
 
         // image
         if ($imageFile) {
-            $newName = uniqid() . '.' . $imageFile->guessExtension();
             try {
-                $imageFile->move($this->getParameter('articles_dir'), $newName);
-                $article->setImage($newName);
-            } catch (FileException $e) {
+                $article->setImage($imageStorage->store($imageFile));
+            } catch (\InvalidArgumentException $e) {
+                return $this->json(['error' => $e->getMessage()], 422);
+            } catch (\RuntimeException $e) {
                 return $this->json(['error' => 'Image upload error'], 500);
             }
         }
@@ -192,7 +194,8 @@ public function list(Request $request, ArticleRepository $repo): JsonResponse
     public function updateMedia(
         Article $article,
         Request $request,
-        EntityManagerInterface $em
+        EntityManagerInterface $em,
+        ArticleImageStorage $imageStorage,
     ): JsonResponse {
         if ($this->getUser() !== $article->getAuthor()) {
             return $this->json(['error' => 'Forbidden'], 403);
@@ -209,17 +212,17 @@ public function list(Request $request, ArticleRepository $repo): JsonResponse
         }
 
         if ($imageFile) {
+            try {
+                $newFilename = $imageStorage->store($imageFile);
+            } catch (\InvalidArgumentException $e) {
+                return $this->json(['error' => $e->getMessage()], 422);
+            } catch (\RuntimeException $e) {
+                return $this->json(['error' => 'Image upload error'], 500);
+            }
             $this->deleteArticleImageIfExists($article);
             $this->deleteArticleVideoIfExists($article);
             $article->setVideo(null);
-
-            $newFilename = uniqid() . '_' . $imageFile->getClientOriginalName();
-            try {
-                $imageFile->move($this->getParameter('articles_dir'), $newFilename);
-                $article->setImage($newFilename);
-            } catch (FileException $e) {
-                return $this->json(['error' => 'Image upload error'], 500);
-            }
+            $article->setImage($newFilename);
         }
 
         if ($videoFile) {

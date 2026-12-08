@@ -3,7 +3,7 @@
   <header class="article-header">
     <div class="user-info">
       {% if articleAuthorHasPublicProfile %}
-        <a href="{{ path('app_public_profile', {id: article.author.id}) }}" class="user-avatar user-profile-link" aria-label="View {{ article.author.userName }}'s profile">
+        <a href="{{ path('app_public_profile', {slug: article.author.profileSlug, publicId: article.author.publicId}) }}" class="user-avatar user-profile-link" aria-label="View {{ article.author.userName }}'s profile">
           <img src="{{ asset(article.author.avatar ? 'uploads/avatars/' ~ article.author.avatar : 'images/User.svg') }}" alt="{{ article.author.userName }}">
         </a>
       {% else %}
@@ -11,7 +11,7 @@
       {% endif %}
       <div class="user-details">
         <span class="user-details__identity">
-          {% if articleAuthorHasPublicProfile %}<a href="{{ path('app_public_profile', {id: article.author.id}) }}" class="username user-profile-link">{{ article.author.userName }}</a>{% else %}<span class="username">{{ article.author.userName }}</span>{% endif %}
+          {% if articleAuthorHasPublicProfile %}<a href="{{ path('app_public_profile', {slug: article.author.profileSlug, publicId: article.author.publicId}) }}" class="username user-profile-link">{{ article.author.userName }}</a>{% else %}<span class="username">{{ article.author.userName }}</span>{% endif %}
           {% if app.user and app.user == article.author %}<small>You</small>{% endif %}
         </span>
         <span class="date">
@@ -35,7 +35,7 @@
   <div class="article-content">
     <h2><a href="{{ path('app_public_article', {id: article.id, slug: article.slug}) }}">{{ article.titre }}</a></h2>
     <div class="article-body" id="article-body-{{ article.id }}">
-      {{ article.description|raw }}
+      {{ article.description|sanitize_html('app.community_content_sanitizer') }}
     </div>
     <div class="link-preview" id="link-preview-{{ article.id }}"></div>
     <button class="see-more-btn" data-id="{{ article.id }}" type="button">See more</button>
@@ -100,7 +100,7 @@
       {% set commentAuthorHasPublicProfile = 'ROLE_ADMIN' not in comment.author.roles %}
       <div class="comment" id="comment-{{ comment.id }}">
         {% if commentAuthorHasPublicProfile %}
-          <a href="{{ path('app_public_profile', {id: comment.author.id}) }}" class="user-avatar user-avatar--small user-profile-link" aria-label="View {{ comment.author.userName }}'s profile">
+          <a href="{{ path('app_public_profile', {slug: comment.author.profileSlug, publicId: comment.author.publicId}) }}" class="user-avatar user-avatar--small user-profile-link" aria-label="View {{ comment.author.userName }}'s profile">
             <img src="{{ asset(comment.author.avatar ? 'uploads/avatars/' ~ comment.author.avatar : 'images/User.svg') }}" alt="{{ comment.author.userName }}">
           </a>
         {% else %}
@@ -109,7 +109,7 @@
         <div class="comment-content">
           <div class="comment-header">
             <div class="comment-author">
-              {% if commentAuthorHasPublicProfile %}<a href="{{ path('app_public_profile', {id: comment.author.id}) }}" class="comment-author__name user-profile-link">{{ comment.author.userName }}</a>{% else %}<span class="comment-author__name">{{ comment.author.userName }}</span>{% endif %}
+              {% if commentAuthorHasPublicProfile %}<a href="{{ path('app_public_profile', {slug: comment.author.profileSlug, publicId: comment.author.publicId}) }}" class="comment-author__name user-profile-link">{{ comment.author.userName }}</a>{% else %}<span class="comment-author__name">{{ comment.author.userName }}</span>{% endif %}
               {% if app.user and app.user == comment.author %}<small class="comment-author__self">You</small>{% endif %}
               <span class="date"><i class="fa-regular fa-clock" aria-hidden="true"></i>{{ comment.createdAt|date('d M Y') }}</span>
             </div>

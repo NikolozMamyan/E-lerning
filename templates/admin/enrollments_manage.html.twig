@@ -270,6 +270,12 @@ function enrollAll() {
     form.method = "POST";
     form.action = "{{ path('admin_enrollment_bulk') }}";
 
+    const token = document.createElement("input");
+    token.type = "hidden";
+    token.name = "_token";
+    token.value = {{ csrf_token('admin_enrollment_bulk')|json_encode|raw }};
+    form.appendChild(token);
+
     selectedUsers.forEach(id => {
         let input = document.createElement("input");
         input.type = "hidden";

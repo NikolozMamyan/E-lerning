@@ -6,7 +6,7 @@
     <strong>Author:</strong> {{ author.email }}<br>
     <strong>Title:</strong> {{ article.titre }}<br>
     <strong>Description:</strong><br>
-    {{ description|raw  }}
+    {{ description|sanitize_html('app.community_content_sanitizer') }}
 </p>
 
 <p>

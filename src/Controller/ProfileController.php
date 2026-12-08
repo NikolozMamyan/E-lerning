@@ -6,6 +6,7 @@ use App\Entity\User;
 use App\Repository\ArticleRepository;
 use App\Repository\QuizAttemptRepository;
 use App\Service\ProfileCoverStorage;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -61,15 +62,36 @@ class ProfileController extends AbstractController
         return $this->redirectToRoute('app_profile');
     }
 
-    #[Route('/profile/{id<\d+>}', name: 'app_public_profile', methods: ['GET'])]
+    #[Route('/profile/{id<\d+>}', name: 'app_public_profile_legacy', methods: ['GET'])]
+    public function legacy(#[MapEntity(id: 'id')] User $profileUser, Request $request): RedirectResponse
+    {
+        if (in_array('ROLE_ADMIN', $profileUser->getRoles(), true)) {
+            throw $this->createNotFoundException();
+        }
+
+        return $this->redirectToRoute('app_public_profile', array_merge($request->query->all(), [
+            'slug' => $profileUser->getProfileSlug(),
+            'publicId' => $profileUser->getPublicId(),
+        ]), Response::HTTP_MOVED_PERMANENTLY);
+    }
+
+    #[Route('/profile/{slug}-{publicId}', name: 'app_public_profile', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*', 'publicId' => '[a-f0-9]{24}'], methods: ['GET'])]
     public function show(
-        User $profileUser,
+        #[MapEntity(mapping: ['publicId' => 'publicId'])] User $profileUser,
+        string $slug,
         Request $request,
         ArticleRepository $articleRepository,
         QuizAttemptRepository $quizAttemptRepository,
     ): Response {
         if (in_array('ROLE_ADMIN', $profileUser->getRoles(), true)) {
             throw $this->createNotFoundException();
+        }
+
+        if ($slug !== $profileUser->getProfileSlug()) {
+            return $this->redirectToRoute('app_public_profile', array_merge($request->query->all(), [
+                'slug' => $profileUser->getProfileSlug(),
+                'publicId' => $profileUser->getPublicId(),
+            ]), Response::HTTP_MOVED_PERMANENTLY);
         }
 
         $currentUser = $this->getUser();

@@ -4,6 +4,7 @@ namespace App\Controller\Company;
 
 use App\Entity\Course;
 use App\Entity\Enrollment;
+use App\Entity\User;
 use App\Repository\UserRepository;
 use App\Repository\VideoRepository;
 use App\Repository\CourseRepository;
@@ -73,6 +74,13 @@ class CompanyCoursesController extends AbstractController
         EnrollmentRepository $enrollmentRepo,
         EntityManagerInterface $em
     ): Response {
+        $company = $this->getUser();
+        if (!$company instanceof User || !in_array('ROLE_COMPANY', $company->getRoles(), true)) {
+            throw $this->createAccessDeniedException();
+        }
+        if (!$this->isCsrfTokenValid('company_checkout', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
         $course = $courseRepo->find($id);
         if (!$course) {
             // Si c'est une requête AJAX, retourner JSON
@@ -83,6 +91,13 @@ class CompanyCoursesController extends AbstractController
                 ], 404);
             }
             throw $this->createNotFoundException('Course not found');
+        }
+
+        if (!$course->isFree()) {
+            if ($request->isXmlHttpRequest()) {
+                return new JsonResponse(['success' => false, 'message' => 'Paid courses must be purchased through team checkout.'], 403);
+            }
+            throw $this->createAccessDeniedException('Paid courses must be purchased through team checkout.');
         }
 
         // Récupérer l'email du formulaire
@@ -111,6 +126,12 @@ class CompanyCoursesController extends AbstractController
             }
             $this->addFlash('error', $message);
             return $this->redirectToRoute('company_courses');
+        }
+
+        if (!$company->getCollaborationsAsCompany()->exists(
+            static fn ($key, $collaboration): bool => $collaboration->getEmployee()?->getId() === $user->getId(),
+        )) {
+            throw $this->createAccessDeniedException('Select a member of your company team.');
         }
 
         // Vérifier si déjà inscrit

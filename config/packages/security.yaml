@@ -46,6 +46,7 @@ security:
         - { path: ^/app/articles(?:/load-more)?/?$, roles: PUBLIC_ACCESS, methods: [GET] }
         - { path: ^/app/course/[0-9]+/?$, roles: PUBLIC_ACCESS, methods: [GET] }
         - { path: ^/profile/[0-9]+/?$, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: '^/profile/[a-z0-9]+(?:-[a-z0-9]+)*-[a-f0-9]{24}/?$', roles: PUBLIC_ACCESS, methods: [GET] }
         - { path: ^/profile/cover/?$, roles: IS_AUTHENTICATED_FULLY, methods: [POST] }
 
         # Timesheet filled from a personal emailed link (token checked in the controller)

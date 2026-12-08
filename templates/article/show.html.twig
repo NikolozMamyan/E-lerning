@@ -10,7 +10,7 @@
 {% block structured_data %}
   {% set authorData = {'@type': 'Person', 'name': article.author.userName} %}
   {% if 'ROLE_ADMIN' not in article.author.roles %}
-    {% set authorData = authorData|merge({'url': url('app_public_profile', {id: article.author.id})}) %}
+    {% set authorData = authorData|merge({'url': url('app_public_profile', {slug: article.author.profileSlug, publicId: article.author.publicId})}) %}
   {% endif %}
   {% set articleData = {
     '@context': 'https://schema.org',
@@ -53,14 +53,14 @@
       <header class="article-header">
         <div class="user-info">
           {% if authorHasPublicProfile %}
-            <a href="{{ path('app_public_profile', {id: article.author.id}) }}" class="user-avatar user-profile-link" aria-label="View {{ article.author.userName }}'s profile">
+            <a href="{{ path('app_public_profile', {slug: article.author.profileSlug, publicId: article.author.publicId}) }}" class="user-avatar user-profile-link" aria-label="View {{ article.author.userName }}'s profile">
               <img src="{{ asset(article.author.avatar ? 'uploads/avatars/' ~ article.author.avatar : 'images/User.svg') }}" alt="{{ article.author.userName }}">
             </a>
           {% else %}
             <span class="user-avatar"><img src="{{ asset(article.author.avatar ? 'uploads/avatars/' ~ article.author.avatar : 'images/User.svg') }}" alt="{{ article.author.userName }}"></span>
           {% endif %}
           <div class="user-details">
-            {% if authorHasPublicProfile %}<a href="{{ path('app_public_profile', {id: article.author.id}) }}" class="username user-profile-link">{{ article.author.userName }}</a>{% else %}<span class="username">{{ article.author.userName }}</span>{% endif %}
+            {% if authorHasPublicProfile %}<a href="{{ path('app_public_profile', {slug: article.author.profileSlug, publicId: article.author.publicId}) }}" class="username user-profile-link">{{ article.author.userName }}</a>{% else %}<span class="username">{{ article.author.userName }}</span>{% endif %}
             <span class="date">Published {{ article.createdAt|date('d M Y, H:i') }}</span>
           </div>
         </div>
@@ -69,7 +69,7 @@
       <div class="article-public__content">
         <span class="article-public__eyebrow"><i class="fa-solid fa-newspaper" aria-hidden="true"></i>Community insight</span>
         <h1>{{ article.titre }}</h1>
-        <div class="article-body expanded">{{ article.description|raw }}</div>
+        <div class="article-body expanded">{{ article.description|sanitize_html('app.community_content_sanitizer') }}</div>
       </div>
 
       {% if article.image %}

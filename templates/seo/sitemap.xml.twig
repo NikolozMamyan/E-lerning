@@ -39,7 +39,7 @@
   </url>
   {% for profile in profiles %}
     <url>
-      <loc>{{ url('app_public_profile', {id: profile.id}) }}</loc>
+      <loc>{{ url('app_public_profile', {slug: profile.profileSlug, publicId: profile.publicId}) }}</loc>
       <changefreq>weekly</changefreq>
       <priority>0.6</priority>
     </url>
