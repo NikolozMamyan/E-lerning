@@ -50,6 +50,9 @@ final class TimesheetSubmissionServiceTest extends TestCase
         $durations = [];
         $holidays = (new LuxembourgPublicHolidayCalendar())->forPeriod($timesheet->getPeriodStart(), $timesheet->getPeriodEnd());
         foreach ($timesheet->getDays() as $day) {
+            if ($day->format('N') >= 6 && !isset($holidays[$day->format('Y-m-d')])) {
+                continue;
+            }
             $activities[$day->format('Y-m-d')] = isset($holidays[$day->format('Y-m-d')]) ? 'holiday' : 'leave';
             $durations[$day->format('Y-m-d')] = 'full';
         }
@@ -58,8 +61,8 @@ final class TimesheetSubmissionServiceTest extends TestCase
 
         $this->submissionService($em)->submit($timesheet, $durations, $activities);
 
-        self::assertCount(31, $timesheet->getEntries());
-        self::assertSame(['leave' => 29, 'holiday' => 2], array_count_values(array_column($timesheet->getEntries(), 'activity')));
+        self::assertCount(24, $timesheet->getEntries());
+        self::assertSame(['leave' => 22, 'holiday' => 2], array_count_values(array_column($timesheet->getEntries(), 'activity')));
         self::assertEquals(0, $timesheet->getTotalHours());
         self::assertTrue($timesheet->isSubmitted());
     }
@@ -101,6 +104,10 @@ final class TimesheetSubmissionServiceTest extends TestCase
             'leave on a closed public holiday' => [['2026-12-25' => 'full'], ['2026-12-25' => 'leave']],
             'sickness on a closed public holiday' => [['2026-12-25' => 'full'], ['2026-12-25' => 'sick']],
             'half of a closed public holiday' => [['2026-12-25' => 'half'], ['2026-12-25' => 'holiday']],
+            'default work on a Saturday' => [['2026-12-05' => 'full'], []],
+            'half-day work on a Sunday' => [['2026-12-06' => 'half'], ['2026-12-06' => 'work']],
+            'leave on a Saturday' => [['2026-12-12' => 'full'], ['2026-12-12' => 'leave']],
+            'sickness on a Sunday' => [['2026-12-13' => 'half'], ['2026-12-13' => 'sick']],
         ];
     }
 

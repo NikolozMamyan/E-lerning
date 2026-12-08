@@ -47,6 +47,9 @@ final class TimesheetSubmissionService
             if (!is_string($activity) || !isset(self::ACTIVITIES[$activity]) || ($activity === 'holiday' && !isset($holidays[$key]))) {
                 throw new \InvalidArgumentException(sprintf('Choose a valid type for day %s.', $day->format('j')));
             }
+            if ($day->format('N') >= 6 && !isset($holidays[$key])) {
+                throw new \InvalidArgumentException(sprintf('Day %s is a weekend and is closed.', $day->format('j')));
+            }
             if (isset($holidays[$key]) && ($activity !== 'holiday' || $duration !== 'full')) {
                 throw new \InvalidArgumentException(sprintf('Day %s is a public holiday and is closed.', $day->format('j')));
             }

@@ -22,6 +22,8 @@
         .employee { margin:0; color:var(--muted); }
         .message { margin:12px 0 0; white-space:pre-wrap; line-height:1.5; }
         .card { padding:20px; border:1px solid var(--line); border-radius:16px; background:#fff; }
+        .fill-month { width:100%; margin-bottom:18px; padding:10px 12px; border:1px solid #bedcf0; border-radius:8px; background:#eaf4fb; color:#07588b; font-size:12px; font-weight:600; }
+        .fill-month:hover { background:#dcedf9; }
         .tools { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; }
         fieldset { min-width:0; margin:0; padding:0; border:0; }
         legend { margin-bottom:6px; color:var(--muted); font-size:11px; }
@@ -38,9 +40,8 @@
         .day-button { position:relative; width:100%; min-height:34px; aspect-ratio:1; padding:0; border:1px solid transparent; border-radius:8px; background:#f3f6f8; color:var(--ink); font-size:15px; font-weight:600; }
         .day-button:hover:not(:disabled) { border-color:#81a5c1; }
         .day-button:disabled { cursor:not-allowed; opacity:1; }
-        .day-button.is-weekend { background:#fff; color:var(--muted); }
-        .day-button.is-holiday, .closed-swatch { background:repeating-linear-gradient(135deg,#dfe3e8 0,#dfe3e8 5px,#eceef1 5px,#eceef1 10px); border-color:#c4cad2; color:#4f5965; }
-        .day-button.is-holiday { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+        .day-button.is-weekend, .day-button.is-holiday, .closed-swatch { background:repeating-linear-gradient(135deg,#dfe3e8 0,#dfe3e8 5px,#eceef1 5px,#eceef1 10px); border-color:#c4cad2; color:#4f5965; }
+        .day-button.is-weekend, .day-button.is-holiday { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
         .closed-marker { font-size:clamp(7px,2vw,9px); font-weight:700; line-height:1; text-transform:uppercase; }
         .calendar-note { display:flex; align-items:center; gap:6px; margin:10px 0 0; color:var(--muted); font-size:11px; }
         .closed-swatch { width:13px; height:13px; border:1px solid #c4cad2; border-radius:3px; }
@@ -96,6 +97,7 @@
         <form method="post" id="ts-form" autocomplete="off">
             <input type="hidden" name="_token" value="{{ csrf_token('timesheet_fill') }}">
             <section class="card" aria-label="Monthly calendar">
+                <button type="button" class="fill-month" id="ts-fill-month" title="Fill all working days with full-day work">Fill month with work</button>
                 <div class="tools">
                     <fieldset>
                         <legend>Activity</legend>
@@ -122,24 +124,25 @@
                     {% for day in timesheet.days %}
                         {% set key = day|date('Y-m-d') %}
                         {% set holiday = holidays[key] ?? null %}
-                        {% set selectedActivity = holiday ? 'holiday' : (old.activity[key] ?? '') %}
+                        {% set weekend = day|date('N') >= 6 %}
+                        {% set closed = holiday or weekend %}
+                        {% set selectedActivity = holiday ? 'holiday' : (weekend ? '' : (old.activity[key] ?? '')) %}
                         {% if selectedActivity not in activities|keys or (selectedActivity == 'holiday' and not holiday) %}{% set selectedActivity = holiday ? 'holiday' : '' %}{% endif %}
-                        {% set selectedDuration = holiday ? 'full' : (old.duration[key] ?? '') %}
+                        {% set selectedDuration = holiday ? 'full' : (weekend ? '' : (old.duration[key] ?? '')) %}
                         {% if selectedDuration not in durations|keys %}{% set selectedDuration = selectedActivity == 'holiday' ? 'full' : '' %}{% endif %}
                         {% set marked = selectedActivity in ['work', 'leave', 'sick'] and selectedDuration in ['half', 'full'] %}
-                        <div class="calendar-cell" data-day="{{ key }}" data-weekend="{{ day|date('N') >= 6 ? 1 : 0 }}" data-holiday="{{ holiday ? 1 : 0 }}">
-                            <button type="button" class="day-button{{ day|date('N') >= 6 ? ' is-weekend' }}{{ holiday ? ' is-holiday' }}" data-day-toggle data-activity="{{ marked ? selectedActivity : (holiday ? 'holiday' : '') }}" aria-pressed="{{ marked ? 'true' : 'false' }}" aria-label="{{ day|date('j F') }}{{ holiday ? ': Public holiday, closed' }}" title="{{ holiday ? holiday ~ ' · Closed' : day|date('l j F') }}" {{ holiday ? 'disabled' }}>
+                        <div class="calendar-cell" data-day="{{ key }}" data-weekend="{{ weekend ? 1 : 0 }}" data-holiday="{{ holiday ? 1 : 0 }}">
+                            <button type="button" class="day-button{{ weekend ? ' is-weekend' }}{{ holiday ? ' is-holiday' }}" data-day-toggle data-activity="{{ marked ? selectedActivity : (holiday ? 'holiday' : '') }}" aria-pressed="{{ marked ? 'true' : 'false' }}" aria-label="{{ day|date('j F') }}{{ closed ? (holiday ? ': Public holiday, closed' : ': Weekend, closed') }}" title="{{ holiday ? holiday ~ ' · Closed' : day|date('l j F') ~ (weekend ? ' · Closed' : '') }}" {{ closed ? 'disabled' }}>
                                 <span>{{ day|date('j') }}</span><span class="half-marker" data-half aria-hidden="true">{{ marked and selectedDuration == 'half' ? '½' : '' }}</span>
-                                {% if holiday %}<span class="closed-marker" aria-hidden="true">Closed</span>{% endif %}
+                                {% if closed %}<span class="closed-marker" aria-hidden="true">Closed</span>{% endif %}
                             </button>
                             <input type="hidden" name="activity[{{ key }}]" value="{{ selectedActivity }}" data-activity-value>
                             <input type="hidden" name="duration[{{ key }}]" value="{{ selectedDuration }}" data-duration-value>
                         </div>
                     {% endfor %}
                 </div>
-                {% if holidays is not empty %}<p class="calendar-note"><span class="closed-swatch" aria-hidden="true"></span>Public holiday · Closed</p>{% endif %}
+                <p class="calendar-note"><span class="closed-swatch" aria-hidden="true"></span>Weekends &amp; public holidays · Closed</p>
                 <div class="actions">
-                    <button type="button" class="text-button" id="ts-fill-weekdays">Fill workdays</button>
                     <button type="button" class="text-button" id="ts-clear">Clear</button>
                 </div>
             </section>
@@ -178,7 +181,7 @@
                     button.setAttribute('aria-pressed', String(selected));
                     button.querySelector('[data-half]').textContent = selected && portion === 'half' ? '½' : '';
                     const date = new Date(cell.dataset.day + 'T12:00:00').toLocaleDateString('en', { day: 'numeric', month: 'long' });
-                    button.setAttribute('aria-label', `${date}: ${selected ? labels[type] + ', ' + (portion === 'half' ? 'half day' : 'full day') : (cell.dataset.holiday === '1' ? labels.holiday + ', closed' : 'Not selected')}`);
+                    button.setAttribute('aria-label', `${date}: ${selected ? labels[type] + ', ' + (portion === 'half' ? 'half day' : 'full day') : (cell.dataset.holiday === '1' ? labels.holiday + ', closed' : (cell.dataset.weekend === '1' ? 'Weekend, closed' : 'Not selected'))}`);
                     if (selected) totals[type] += fractions[portion];
                 });
                 Object.entries(totals).forEach(([type, days]) => {
@@ -194,7 +197,7 @@
                 duration = button.dataset.durationTool;
                 durationTools.forEach((tool) => tool.setAttribute('aria-pressed', String(tool === button)));
             }));
-            cells.filter((cell) => cell.dataset.holiday === '0').forEach((cell) => cell.querySelector('[data-day-toggle]').addEventListener('click', () => {
+            cells.filter((cell) => cell.dataset.weekend === '0' && cell.dataset.holiday === '0').forEach((cell) => cell.querySelector('[data-day-toggle]').addEventListener('click', () => {
                 const type = cell.querySelector('[data-activity-value]');
                 const portion = cell.querySelector('[data-duration-value]');
                 if (type.value === activity && portion.value === duration) {
@@ -205,12 +208,15 @@
                 }
                 refresh();
             }));
-            document.getElementById('ts-fill-weekdays').addEventListener('click', () => {
+            document.getElementById('ts-fill-month').addEventListener('click', () => {
                 cells.filter((cell) => cell.dataset.weekend === '0' && cell.dataset.holiday === '0').forEach((cell) => {
-                    if (cell.querySelector('[data-duration-value]').value) return;
                     cell.querySelector('[data-activity-value]').value = 'work';
-                    cell.querySelector('[data-duration-value]').value = duration;
+                    cell.querySelector('[data-duration-value]').value = 'full';
                 });
+                activity = 'work';
+                duration = 'full';
+                activityTools.forEach((tool) => tool.setAttribute('aria-pressed', String(tool.dataset.activityTool === activity)));
+                durationTools.forEach((tool) => tool.setAttribute('aria-pressed', String(tool.dataset.durationTool === duration)));
                 refresh();
             });
             document.getElementById('ts-clear').addEventListener('click', () => {
