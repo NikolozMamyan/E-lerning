@@ -33,7 +33,7 @@ final class TimesheetFillController extends AbstractController
                 $error = 'The form has expired. Please reload the page and try again.';
             } else {
                 try {
-                    $submissionService->submit($timesheet, $request->request->all('hours'), $request->request->all('activity'));
+                    $submissionService->submit($timesheet, $request->request->all('duration'), $request->request->all('activity'));
                     return $this->redirectToRoute('timesheet_fill', ['token' => $token]);
                 } catch (\InvalidArgumentException $exception) {
                     $error = $exception->getMessage();
@@ -47,6 +47,7 @@ final class TimesheetFillController extends AbstractController
             'error' => $error,
             'old' => $request->isMethod('POST') ? $request->request->all() : [],
             'activities' => TimesheetSubmissionService::ACTIVITIES,
+            'durations' => TimesheetSubmissionService::DURATIONS,
             'holidays' => $timesheet ? $holidayCalendar->forPeriod($timesheet->getPeriodStart(), $timesheet->getPeriodEnd()) : [],
         ]);
         $response->headers->set('Cache-Control', 'no-store');

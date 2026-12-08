@@ -663,7 +663,7 @@
         body.replaceChildren();
         const max = Math.max(8, ...d.entries.map((e) => e.hours));
         const kpi = (label, value) => el('div', { className: 'ts-kpi' }, [el('small', { textContent: label }), el('strong', { textContent: value })]);
-        const worked = d.entries.filter((e) => e.hours > 0).length;
+        const worked = d.entries.filter((e) => e.hours > 0).reduce((total, e) => total + (e.days ?? 1), 0);
         body.append(el('div', { className: 'ts-detail-summary' }, [
             kpi('Total', fmtHours(d.total)),
             kpi('Days worked', String(worked)),
@@ -676,12 +676,13 @@
             const bar = el('div', { className: 'ts-bar' }, [el('span', { style: `width:${Math.min(100, (e.hours / max) * 100)}%` })]);
             tbody.append(el('tr', { className: day === 0 || day === 6 ? 'is-weekend' : '' }, [
                 el('td', { textContent: fmtDate(e.date, { day: 'numeric' }), style: 'white-space:nowrap' }),
+                el('td', { textContent: e.days == null ? '—' : (e.days === 0.5 ? 'Half day' : 'Full day'), style: 'white-space:nowrap' }),
                 el('td', { textContent: fmtHours(e.hours), className: 'ts-num' }),
                 el('td', {}, [bar]),
                 el('td', { textContent: (activityLabels[e.activity] || e.activity || '—') + (d.holidays?.[e.date] ? ` · ${d.holidays[e.date]}` : '') }),
             ]));
         });
-        const head = el('thead', {}, [el('tr', {}, ['Day', 'Hours', '', 'Type'].map((t) => el('th', { textContent: t })))]);
+        const head = el('thead', {}, [el('tr', {}, ['Day', 'Duration', 'Hours', '', 'Type'].map((t) => el('th', { textContent: t })))]);
         body.append(el('div', { className: 'ts-table-wrap' }, [el('table', { className: 'ts-detail-table' }, [head, tbody])]));
 
         if (d.comment) {

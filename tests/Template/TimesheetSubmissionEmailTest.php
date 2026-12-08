@@ -58,7 +58,7 @@ final class TimesheetSubmissionEmailTest extends KernelTestCase
             $logger,
         );
 
-        $service->submit($timesheet, ['2026-12-01' => '8'], []);
+        $service->submit($timesheet, ['2026-12-01' => 'full'], []);
 
         self::assertInstanceOf(Email::class, $captured);
         self::assertCount(1, $captured->getTo());

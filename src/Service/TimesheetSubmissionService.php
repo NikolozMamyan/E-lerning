@@ -17,6 +17,9 @@ final class TimesheetSubmissionService
         'holiday' => 'Public holiday',
     ];
 
+    public const DURATIONS = ['half' => 0.5, 'full' => 1.0];
+    private const HOURS_PER_DAY = 8;
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly LuxembourgPublicHolidayCalendar $holidayCalendar,
@@ -25,7 +28,7 @@ final class TimesheetSubmissionService
     ) {
     }
 
-    public function submit(TimesheetRequest $timesheet, array $hours, array $activities): void
+    public function submit(TimesheetRequest $timesheet, array $durations, array $activities): void
     {
         if ($timesheet->isSubmitted()) {
             return;
@@ -37,27 +40,24 @@ final class TimesheetSubmissionService
         foreach ($timesheet->getDays() as $day) {
             $key = $day->format('Y-m-d');
             $activity = $activities[$key] ?? 'work';
+            $duration = $durations[$key] ?? '';
+            if ($duration === '' && ($activity === '' || $activity === 'work')) {
+                continue;
+            }
             if (!is_string($activity) || !isset(self::ACTIVITIES[$activity]) || ($activity === 'holiday' && !isset($holidays[$key]))) {
                 throw new \InvalidArgumentException(sprintf('Choose a valid type for day %s.', $day->format('j')));
             }
-
-            $dayHours = 0.0;
-            if ($activity === 'work') {
-                $rawHours = $hours[$key] ?? '';
-                if (!is_scalar($rawHours)) {
-                    throw new \InvalidArgumentException(sprintf('Hours for day %s must be between 0 and 24.', $day->format('j')));
-                }
-                $rawHours = str_replace(',', '.', trim((string) $rawHours));
-                if ($rawHours === '') {
-                    continue;
-                }
-                if (!is_numeric($rawHours) || (float) $rawHours < 0 || (float) $rawHours > 24) {
-                    throw new \InvalidArgumentException(sprintf('Hours for day %s must be between 0 and 24.', $day->format('j')));
-                }
-                $dayHours = round((float) $rawHours, 2);
+            if (!is_string($duration) || !isset(self::DURATIONS[$duration])) {
+                throw new \InvalidArgumentException(sprintf('Choose a half day or full day for day %s.', $day->format('j')));
             }
 
-            $entries[] = ['date' => $key, 'hours' => $dayHours, 'activity' => $activity];
+            $days = self::DURATIONS[$duration];
+            $entries[] = [
+                'date' => $key,
+                'hours' => $activity === 'work' ? $days * self::HOURS_PER_DAY : 0.0,
+                'activity' => $activity,
+                'days' => $days,
+            ];
         }
 
         if ($entries === []) {

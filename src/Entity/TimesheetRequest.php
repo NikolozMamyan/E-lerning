@@ -47,7 +47,7 @@ class TimesheetRequest
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $submittedAt = null;
 
-    /** @var list<array{date: string, hours: float, activity: string}> */
+    /** @var list<array{date: string, hours: float, activity: string, days?: float}> */
     #[ORM\Column(type: Types::JSON)]
     private array $entries = [];
 
@@ -81,7 +81,7 @@ class TimesheetRequest
     public function getSubmittedAt(): ?\DateTimeImmutable { return $this->submittedAt; }
     public function getComment(): ?string { return $this->comment; }
 
-    /** @return list<array{date: string, hours: float, activity: string}> */
+    /** @return list<array{date: string, hours: float, activity: string, days?: float}> */
     public function getEntries(): array { return $this->entries; }
 
     public function isSubmitted(): bool { return $this->submittedAt !== null; }
@@ -119,7 +119,7 @@ class TimesheetRequest
     }
 
     /**
-     * @param list<array{date: string, hours: float, activity: string}> $entries
+     * @param list<array{date: string, hours: float, activity: string, days?: float}> $entries
      */
     public function submit(array $entries, ?string $comment): void
     {

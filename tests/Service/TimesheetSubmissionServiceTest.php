@@ -23,9 +23,10 @@ final class TimesheetSubmissionServiceTest extends TestCase
         $em->expects(self::once())->method('flush');
 
         $this->submissionService($em)->submit($timesheet, [
-            '2026-12-01' => '7,5',
-            '2026-12-02' => '8',
-            '2027-01-01' => '12',
+            '2026-12-01' => 'half',
+            '2026-12-02' => 'half',
+            '2026-12-03' => 'full',
+            '2027-01-01' => 'full',
         ], [
             '2026-12-01' => 'work',
             '2026-12-02' => 'leave',
@@ -34,11 +35,11 @@ final class TimesheetSubmissionServiceTest extends TestCase
 
         self::assertTrue($timesheet->isSubmitted());
         self::assertSame([
-            ['date' => '2026-12-01', 'hours' => 7.5, 'activity' => 'work'],
-            ['date' => '2026-12-02', 'hours' => 0.0, 'activity' => 'leave'],
-            ['date' => '2026-12-03', 'hours' => 0.0, 'activity' => 'sick'],
+            ['date' => '2026-12-01', 'hours' => 4.0, 'activity' => 'work', 'days' => 0.5],
+            ['date' => '2026-12-02', 'hours' => 0.0, 'activity' => 'leave', 'days' => 0.5],
+            ['date' => '2026-12-03', 'hours' => 0.0, 'activity' => 'sick', 'days' => 1.0],
         ], $timesheet->getEntries());
-        self::assertSame(7.5, $timesheet->getTotalHours());
+        self::assertSame(4.0, $timesheet->getTotalHours());
         self::assertNull($timesheet->getComment());
     }
 
@@ -46,13 +47,15 @@ final class TimesheetSubmissionServiceTest extends TestCase
     {
         $timesheet = $this->timesheet();
         $activities = [];
+        $durations = [];
         foreach ($timesheet->getDays() as $day) {
             $activities[$day->format('Y-m-d')] = 'leave';
+            $durations[$day->format('Y-m-d')] = 'full';
         }
         $em = $this->createMock(EntityManagerInterface::class);
         $em->expects(self::once())->method('flush');
 
-        $this->submissionService($em)->submit($timesheet, [], $activities);
+        $this->submissionService($em)->submit($timesheet, $durations, $activities);
 
         self::assertCount(31, $timesheet->getEntries());
         self::assertEquals(0, $timesheet->getTotalHours());
@@ -60,7 +63,7 @@ final class TimesheetSubmissionServiceTest extends TestCase
     }
 
     /** @dataProvider invalidEntries */
-    public function testInvalidEntriesDoNotSubmitOrFlush(array $hours, array $activities): void
+    public function testInvalidEntriesDoNotSubmitOrFlush(array $durations, array $activities): void
     {
         $timesheet = $this->timesheet();
         $em = $this->createMock(EntityManagerInterface::class);
@@ -69,7 +72,7 @@ final class TimesheetSubmissionServiceTest extends TestCase
         $mailer->expects(self::never())->method('send');
 
         try {
-            $this->submissionService($em, $mailer)->submit($timesheet, $hours, $activities);
+            $this->submissionService($em, $mailer)->submit($timesheet, $durations, $activities);
             self::fail('Invalid entries must be rejected.');
         } catch (\InvalidArgumentException $exception) {
             self::assertNotSame('', $exception->getMessage());
@@ -85,13 +88,14 @@ final class TimesheetSubmissionServiceTest extends TestCase
             'unknown type' => [[], ['2026-12-01' => 'other']],
             'public holiday on an ordinary day' => [[], ['2026-12-01' => 'holiday']],
             'malformed type' => [[], ['2026-12-01' => ['work']]],
-            'negative hours' => [['2026-12-01' => '-1'], []],
-            'more than 24 hours' => [['2026-12-01' => '24.01'], []],
-            'not a number' => [['2026-12-01' => 'invalid'], []],
-            'malformed hours' => [['2026-12-01' => ['8']], []],
-            'infinite hours' => [['2026-12-01' => '1e500'], []],
-            'outside the month' => [['2027-01-01' => '8'], []],
-            'invalid day after a valid day' => [['2026-12-01' => '8', '2026-12-02' => '25'], []],
+            'negative duration' => [['2026-12-01' => '-1'], []],
+            'arbitrary hours' => [['2026-12-01' => '8'], []],
+            'quarter day' => [['2026-12-01' => 'quarter'], []],
+            'numeric fraction' => [['2026-12-01' => '0.5'], []],
+            'malformed duration' => [['2026-12-01' => ['half']], []],
+            'missing leave duration' => [[], ['2026-12-01' => 'leave']],
+            'outside the month' => [['2027-01-01' => 'full'], []],
+            'invalid day after a valid day' => [['2026-12-01' => 'full', '2026-12-02' => 'quarter'], []],
         ];
     }
 
@@ -103,13 +107,13 @@ final class TimesheetSubmissionServiceTest extends TestCase
 
         $this->submissionService($em)->submit(
             $timesheet,
-            ['2026-12-25' => '8'],
+            ['2026-12-25' => 'full', '2026-12-26' => 'full'],
             ['2026-12-25' => 'holiday', '2026-12-26' => 'holiday'],
         );
 
         self::assertSame([
-            ['date' => '2026-12-25', 'hours' => 0.0, 'activity' => 'holiday'],
-            ['date' => '2026-12-26', 'hours' => 0.0, 'activity' => 'holiday'],
+            ['date' => '2026-12-25', 'hours' => 0.0, 'activity' => 'holiday', 'days' => 1.0],
+            ['date' => '2026-12-26', 'hours' => 0.0, 'activity' => 'holiday', 'days' => 1.0],
         ], $timesheet->getEntries());
         self::assertEquals(0, $timesheet->getTotalHours());
     }
@@ -122,12 +126,12 @@ final class TimesheetSubmissionServiceTest extends TestCase
 
         $this->submissionService($em)->submit(
             $timesheet,
-            ['2026-12-25' => '4'],
+            ['2026-12-25' => 'half'],
             ['2026-12-25' => 'work'],
         );
 
         self::assertSame([
-            ['date' => '2026-12-25', 'hours' => 4.0, 'activity' => 'work'],
+            ['date' => '2026-12-25', 'hours' => 4.0, 'activity' => 'work', 'days' => 0.5],
         ], $timesheet->getEntries());
         self::assertSame(4.0, $timesheet->getTotalHours());
     }
@@ -153,7 +157,7 @@ final class TimesheetSubmissionServiceTest extends TestCase
                 self::assertNotNull($timesheet->getSubmittedAt());
             });
 
-        $this->submissionService($em, $mailer)->submit($timesheet, ['2026-12-01' => '8'], []);
+        $this->submissionService($em, $mailer)->submit($timesheet, ['2026-12-01' => 'full'], []);
     }
 
     public function testMailFailureKeepsTheSubmittedTimesheet(): void
@@ -170,7 +174,7 @@ final class TimesheetSubmissionServiceTest extends TestCase
                 static fn (array $context): bool => $context['exception'] === $exception,
             ));
 
-        $this->submissionService($em, $mailer, $logger)->submit($timesheet, ['2026-12-01' => '8'], []);
+        $this->submissionService($em, $mailer, $logger)->submit($timesheet, ['2026-12-01' => 'full'], []);
 
         self::assertTrue($timesheet->isSubmitted());
         self::assertSame(8.0, $timesheet->getTotalHours());
@@ -186,7 +190,7 @@ final class TimesheetSubmissionServiceTest extends TestCase
 
         $this->expectExceptionObject($exception);
 
-        $this->submissionService($em, $mailer)->submit($this->timesheet(), ['2026-12-01' => '8'], []);
+        $this->submissionService($em, $mailer)->submit($this->timesheet(), ['2026-12-01' => 'full'], []);
     }
 
     public function testRepeatedSubmissionDoesNotSendAnotherNotification(): void
@@ -198,13 +202,13 @@ final class TimesheetSubmissionServiceTest extends TestCase
         $mailer->expects(self::once())->method('send');
         $service = $this->submissionService($em, $mailer);
 
-        $service->submit($timesheet, ['2026-12-01' => '8'], []);
+        $service->submit($timesheet, ['2026-12-01' => 'full'], []);
         $submittedAt = $timesheet->getSubmittedAt();
-        $service->submit($timesheet, ['2026-12-02' => '4'], []);
+        $service->submit($timesheet, ['2026-12-02' => 'half'], []);
 
         self::assertSame($submittedAt, $timesheet->getSubmittedAt());
         self::assertSame([
-            ['date' => '2026-12-01', 'hours' => 8.0, 'activity' => 'work'],
+            ['date' => '2026-12-01', 'hours' => 8.0, 'activity' => 'work', 'days' => 1.0],
         ], $timesheet->getEntries());
     }
 
