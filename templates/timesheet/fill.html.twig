@@ -36,9 +36,14 @@
         .weekday { padding:6px 0; color:var(--muted); text-align:center; font-size:10px; font-weight:600; text-transform:uppercase; }
         .calendar-cell { min-width:0; }
         .day-button { position:relative; width:100%; min-height:34px; aspect-ratio:1; padding:0; border:1px solid transparent; border-radius:8px; background:#f3f6f8; color:var(--ink); font-size:15px; font-weight:600; }
-        .day-button:hover { border-color:#81a5c1; }
+        .day-button:hover:not(:disabled) { border-color:#81a5c1; }
+        .day-button:disabled { cursor:not-allowed; opacity:1; }
         .day-button.is-weekend { background:#fff; color:var(--muted); }
-        .day-button.is-holiday { background:#e5e7eb; color:#5e6772; }
+        .day-button.is-holiday, .closed-swatch { background:repeating-linear-gradient(135deg,#dfe3e8 0,#dfe3e8 5px,#eceef1 5px,#eceef1 10px); border-color:#c4cad2; color:#4f5965; }
+        .day-button.is-holiday { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+        .closed-marker { font-size:clamp(7px,2vw,9px); font-weight:700; line-height:1; text-transform:uppercase; }
+        .calendar-note { display:flex; align-items:center; gap:6px; margin:10px 0 0; color:var(--muted); font-size:11px; }
+        .closed-swatch { width:13px; height:13px; border:1px solid #c4cad2; border-radius:3px; }
         .day-button[data-activity="work"] { background:var(--work); color:#fff; }
         .day-button[data-activity="leave"] { background:var(--leave); color:#513b08; }
         .day-button[data-activity="sick"] { background:var(--sick); color:#782d40; }
@@ -117,20 +122,22 @@
                     {% for day in timesheet.days %}
                         {% set key = day|date('Y-m-d') %}
                         {% set holiday = holidays[key] ?? null %}
-                        {% set selectedActivity = old.activity[key] ?? (holiday ? 'holiday' : '') %}
+                        {% set selectedActivity = holiday ? 'holiday' : (old.activity[key] ?? '') %}
                         {% if selectedActivity not in activities|keys or (selectedActivity == 'holiday' and not holiday) %}{% set selectedActivity = holiday ? 'holiday' : '' %}{% endif %}
-                        {% set selectedDuration = old.duration[key] ?? '' %}
+                        {% set selectedDuration = holiday ? 'full' : (old.duration[key] ?? '') %}
                         {% if selectedDuration not in durations|keys %}{% set selectedDuration = selectedActivity == 'holiday' ? 'full' : '' %}{% endif %}
                         {% set marked = selectedActivity in ['work', 'leave', 'sick'] and selectedDuration in ['half', 'full'] %}
                         <div class="calendar-cell" data-day="{{ key }}" data-weekend="{{ day|date('N') >= 6 ? 1 : 0 }}" data-holiday="{{ holiday ? 1 : 0 }}">
-                            <button type="button" class="day-button{{ day|date('N') >= 6 ? ' is-weekend' }}{{ holiday ? ' is-holiday' }}" data-day-toggle data-activity="{{ marked ? selectedActivity : (holiday ? 'holiday' : '') }}" aria-pressed="{{ marked ? 'true' : 'false' }}" aria-label="{{ day|date('j F') }}" title="{{ holiday ?: day|date('l j F') }}">
-                                {{ day|date('j') }}<span class="half-marker" data-half aria-hidden="true">{{ marked and selectedDuration == 'half' ? '½' : '' }}</span>
+                            <button type="button" class="day-button{{ day|date('N') >= 6 ? ' is-weekend' }}{{ holiday ? ' is-holiday' }}" data-day-toggle data-activity="{{ marked ? selectedActivity : (holiday ? 'holiday' : '') }}" aria-pressed="{{ marked ? 'true' : 'false' }}" aria-label="{{ day|date('j F') }}{{ holiday ? ': Public holiday, closed' }}" title="{{ holiday ? holiday ~ ' · Closed' : day|date('l j F') }}" {{ holiday ? 'disabled' }}>
+                                <span>{{ day|date('j') }}</span><span class="half-marker" data-half aria-hidden="true">{{ marked and selectedDuration == 'half' ? '½' : '' }}</span>
+                                {% if holiday %}<span class="closed-marker" aria-hidden="true">Closed</span>{% endif %}
                             </button>
                             <input type="hidden" name="activity[{{ key }}]" value="{{ selectedActivity }}" data-activity-value>
                             <input type="hidden" name="duration[{{ key }}]" value="{{ selectedDuration }}" data-duration-value>
                         </div>
                     {% endfor %}
                 </div>
+                {% if holidays is not empty %}<p class="calendar-note"><span class="closed-swatch" aria-hidden="true"></span>Public holiday · Closed</p>{% endif %}
                 <div class="actions">
                     <button type="button" class="text-button" id="ts-fill-weekdays">Fill workdays</button>
                     <button type="button" class="text-button" id="ts-clear">Clear</button>
@@ -171,7 +178,7 @@
                     button.setAttribute('aria-pressed', String(selected));
                     button.querySelector('[data-half]').textContent = selected && portion === 'half' ? '½' : '';
                     const date = new Date(cell.dataset.day + 'T12:00:00').toLocaleDateString('en', { day: 'numeric', month: 'long' });
-                    button.setAttribute('aria-label', `${date}: ${selected ? labels[type] + ', ' + (portion === 'half' ? 'half day' : 'full day') : (cell.dataset.holiday === '1' ? labels.holiday : 'Not selected')}`);
+                    button.setAttribute('aria-label', `${date}: ${selected ? labels[type] + ', ' + (portion === 'half' ? 'half day' : 'full day') : (cell.dataset.holiday === '1' ? labels.holiday + ', closed' : 'Not selected')}`);
                     if (selected) totals[type] += fractions[portion];
                 });
                 Object.entries(totals).forEach(([type, days]) => {
@@ -187,7 +194,7 @@
                 duration = button.dataset.durationTool;
                 durationTools.forEach((tool) => tool.setAttribute('aria-pressed', String(tool === button)));
             }));
-            cells.forEach((cell) => cell.querySelector('[data-day-toggle]').addEventListener('click', () => {
+            cells.filter((cell) => cell.dataset.holiday === '0').forEach((cell) => cell.querySelector('[data-day-toggle]').addEventListener('click', () => {
                 const type = cell.querySelector('[data-activity-value]');
                 const portion = cell.querySelector('[data-duration-value]');
                 if (type.value === activity && portion.value === duration) {

@@ -48,8 +48,9 @@ final class TimesheetSubmissionServiceTest extends TestCase
         $timesheet = $this->timesheet();
         $activities = [];
         $durations = [];
+        $holidays = (new LuxembourgPublicHolidayCalendar())->forPeriod($timesheet->getPeriodStart(), $timesheet->getPeriodEnd());
         foreach ($timesheet->getDays() as $day) {
-            $activities[$day->format('Y-m-d')] = 'leave';
+            $activities[$day->format('Y-m-d')] = isset($holidays[$day->format('Y-m-d')]) ? 'holiday' : 'leave';
             $durations[$day->format('Y-m-d')] = 'full';
         }
         $em = $this->createMock(EntityManagerInterface::class);
@@ -58,6 +59,7 @@ final class TimesheetSubmissionServiceTest extends TestCase
         $this->submissionService($em)->submit($timesheet, $durations, $activities);
 
         self::assertCount(31, $timesheet->getEntries());
+        self::assertSame(['leave' => 29, 'holiday' => 2], array_count_values(array_column($timesheet->getEntries(), 'activity')));
         self::assertEquals(0, $timesheet->getTotalHours());
         self::assertTrue($timesheet->isSubmitted());
     }
@@ -96,6 +98,9 @@ final class TimesheetSubmissionServiceTest extends TestCase
             'missing leave duration' => [[], ['2026-12-01' => 'leave']],
             'outside the month' => [['2027-01-01' => 'full'], []],
             'invalid day after a valid day' => [['2026-12-01' => 'full', '2026-12-02' => 'quarter'], []],
+            'leave on a closed public holiday' => [['2026-12-25' => 'full'], ['2026-12-25' => 'leave']],
+            'sickness on a closed public holiday' => [['2026-12-25' => 'full'], ['2026-12-25' => 'sick']],
+            'half of a closed public holiday' => [['2026-12-25' => 'half'], ['2026-12-25' => 'holiday']],
         ];
     }
 
@@ -118,22 +123,22 @@ final class TimesheetSubmissionServiceTest extends TestCase
         self::assertEquals(0, $timesheet->getTotalHours());
     }
 
-    public function testHoursCanBeRecordedWhenAPublicHolidayWasWorked(): void
+    public function testWorkCannotBeRecordedOnAClosedPublicHoliday(): void
     {
         $timesheet = $this->timesheet();
         $em = $this->createMock(EntityManagerInterface::class);
-        $em->expects(self::once())->method('flush');
+        $em->expects(self::never())->method('flush');
+        $mailer = $this->createMock(MailerService::class);
+        $mailer->expects(self::never())->method('send');
 
-        $this->submissionService($em)->submit(
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Day 25 is a public holiday and is closed.');
+
+        $this->submissionService($em, $mailer)->submit(
             $timesheet,
             ['2026-12-25' => 'half'],
             ['2026-12-25' => 'work'],
         );
-
-        self::assertSame([
-            ['date' => '2026-12-25', 'hours' => 4.0, 'activity' => 'work', 'days' => 0.5],
-        ], $timesheet->getEntries());
-        self::assertSame(4.0, $timesheet->getTotalHours());
     }
 
     public function testNotificationIsSentToTheAdministratorAfterSaving(): void
