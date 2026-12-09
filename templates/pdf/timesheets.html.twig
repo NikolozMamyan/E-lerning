@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ title }}</title>
+    <style>
+        @page { margin:30px 34px; }
+        body { font-family:'DejaVu Sans',sans-serif; font-size:10px; color:#0b1f1c; line-height:1.4; }
+        .brand { color:#1A6D55; font-size:9px; font-weight:bold; letter-spacing:1px; margin:0 0 15px; }
+        h1 { font-size:18px; margin:0 0 4px; }
+        h2 { font-size:12px; margin:0 0 8px; }
+        p { margin:3px 0; color:#5f716d; }
+        table { width:100%; border-collapse:collapse; }
+        .identity td { border:0; vertical-align:middle; }
+        .identity .avatar-cell { width:48px; }
+        .avatar { display:inline-block; padding:10px 8px; border-radius:8px; background:#1A6D55; color:#fff; font-weight:bold; }
+        .sheet-reference { text-align:right; color:#5f716d; font-size:9px; width:90px; }
+        .metrics { margin:18px 0 16px; background:#f6faf9; }
+        .metrics td { width:33.33%; padding:11px 12px; }
+        .metrics span { display:block; font-size:8px; color:#5f716d; text-transform:uppercase; }
+        .metrics strong { display:block; font-size:15px; margin-top:5px; }
+        thead { display:table-header-group; }
+        th { text-align:left; color:#5f716d; text-transform:uppercase; font-size:8px; padding:7px 6px; border-bottom:1px solid #dfe9e5; }
+        .entries td, .recap td { padding:6px; border-bottom:1px solid #e8efec; vertical-align:middle; }
+        .entries td { padding:4px 6px; }
+        .number { text-align:right; white-space:nowrap; font-weight:bold; }
+        .chart-column { width:90px; }
+        .bar { width:85px; height:4px; background:#eef3f2; }
+        .bar div { height:4px; background:#3d9b7b; }
+        .weekend td { background:#f8faf9; color:#73837e; }
+        .comment { padding:10px; background:#fffaf0; white-space:pre-wrap; }
+        .approval { margin-top:22px; padding:13px 15px; border:1px solid #dfe9e5; page-break-inside:avoid; }
+        .approval small { color:#5f716d; font-size:9px; font-weight:normal; }
+        .approval p { margin-bottom:13px; }
+        .signature td { width:50%; vertical-align:top; }
+        .signature-space { height:35px; }
+        .page-break { page-break-before:always; }
+        .recap small { color:#5f716d; }
+        .recap tfoot td { font-weight:bold; background:#e3f5ef; }
+        .recap-note { margin:12px 0; font-size:9px; }
+    </style>
+</head>
+<body>
+{% for section in sections %}
+    <div class="{{ not loop.first ? 'page-break' : '' }}">
+        <div class="brand">LES CONSULTANTS</div>
+        {% if section.summary is defined %}
+            {% include 'pdf/_timesheet_summary.html.twig' with {summary: section.summary} %}
+        {% else %}
+            {% include 'pdf/_timesheet.html.twig' with {sheet: section.sheet} %}
+        {% endif %}
+    </div>
+{% endfor %}
+</body>
+</html>

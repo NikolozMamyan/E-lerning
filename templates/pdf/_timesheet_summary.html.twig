@@ -1,0 +1,17 @@
+<h1>Monthly recap</h1>
+<p>{{ summary.month|date('F Y') }} · {{ summary.rows|length }} employee(s) · {{ summary.submissionCount }} submitted timesheet(s)</p>
+<table class="metrics"><tr>
+    <td><span>Total hours</span><strong>{{ summary.total|number_format(2, '.', ' ') }} h</strong></td>
+    <td><span>Days worked</span><strong>{{ summary.workedDays|number_format(2, '.', ' ') }}</strong></td>
+    <td><span>Leave / sick leave</span><strong>{{ summary.leaveDays|number_format(2, '.', ' ') }} / {{ summary.sickDays|number_format(2, '.', ' ') }} d</strong></td>
+</tr></table>
+<table class="recap">
+    <thead><tr><th>Employee</th><th class="number">Work (d)</th><th class="number">Leave (d)</th><th class="number">Sick (d)</th><th class="number">Hours</th></tr></thead>
+    <tbody>
+    {% for row in summary.rows %}
+        <tr><td>{{ row.name }}<br><small>{{ row.email }} · Timesheet #{{ row.id }}</small></td><td class="number">{{ row.workedDays|number_format(2, '.', ' ') }}</td><td class="number">{{ row.leaveDays|number_format(2, '.', ' ') }}</td><td class="number">{{ row.sickDays|number_format(2, '.', ' ') }}</td><td class="number">{{ row.total|number_format(2, '.', ' ') }} h</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td>Total</td><td class="number">{{ summary.workedDays|number_format(2, '.', ' ') }}</td><td class="number">{{ summary.leaveDays|number_format(2, '.', ' ') }}</td><td class="number">{{ summary.sickDays|number_format(2, '.', ' ') }}</td><td class="number">{{ summary.total|number_format(2, '.', ' ') }} h</td></tr></tfoot>
+</table>
+<p class="recap-note">The recap uses the latest submitted timesheet for each employee in this month. All submitted timesheets, including earlier submissions, follow in this document.</p>

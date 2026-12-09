@@ -82,6 +82,14 @@
 .ts-card__title { display: flex; align-items: center; gap: .75rem; margin: 0; font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; }
 .ts-card__title .ts-count { font-size: .78rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; background: var(--ts-mint); color: var(--ts-green); }
 .ts-tools { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.ts-month-tools { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; padding:1rem 1.5rem; border-bottom:1px solid var(--ts-line); background:#f8fbfa; }
+.ts-month-tools form { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin:0; }
+.ts-month-tools label { font-size:.85rem; font-weight:600; color:var(--ts-muted); }
+.ts-month-tools select { padding:.65rem .8rem; border:1px solid var(--ts-line); border-radius:12px; background:#fff; font:inherit; font-size:.9rem; color:var(--ts-ink); }
+.ts-month-tools > .ts-btn { margin-left:auto; white-space:normal; text-align:center; }
+.ts-month-note { margin:0; padding:.7rem 1.5rem; color:var(--ts-muted); font-size:.8rem; border-bottom:1px solid var(--ts-line); }
+.ts-table .ts-month-heading td { background:#eaf5f0; font-weight:700; color:var(--ts-green); }
+.ts-month-heading__content { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
 
 .ts-search { position: relative; }
 .ts-search i { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: var(--ts-muted); font-size: .85rem; }
@@ -152,7 +160,7 @@
 .ts-dialog__head h2 { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; }
 .ts-dialog__head p { margin: .3rem 0 0; color: #5f716d; font-size: .92rem; }
 .ts-dialog__body { padding: 1.25rem 1.5rem; display: grid; gap: 1rem; max-height: 70vh; overflow-y: auto; }
-.ts-dialog__foot { display: flex; justify-content: flex-end; gap: .6rem; padding: 1rem 1.5rem 1.5rem; }
+.ts-dialog__foot { display: flex; flex-wrap:wrap; justify-content: flex-end; gap: .6rem; padding: 1rem 1.5rem 1.5rem; }
 
 .ts-field { display: grid; gap: .4rem; }
 .ts-field label { font-weight: 600; font-size: .88rem; }
@@ -186,6 +194,8 @@
     .ts-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ts-search input { width: 100%; }
     .ts-tools { width: 100%; }
+    .ts-month-tools form, .ts-month-tools > .ts-btn { width:100%; }
+    .ts-month-tools > .ts-btn { margin-left:0; }
     .ts-search { flex: 1; }
     .ts-grid-2, .ts-detail-summary { grid-template-columns: 1fr; }
     .ts-hide-sm { display: none; }
@@ -324,11 +334,31 @@
             </div>
         </div>
 
+        <div class="ts-month-tools">
+            <form method="get" action="{{ path('admin_timesheet_index') }}">
+                <label for="ts-view-month">Month</label>
+                <select id="ts-view-month" name="month">
+                    <option value="">All months</option>
+                    {% if selectedMonth %}<option value="{{ selectedMonth|date('Y-m') }}" selected>{{ selectedMonth|date('F Y') }}</option>{% endif %}
+                    {% for month in availableMonths %}
+                        {% if not selectedMonth or month|date('Y-m') != selectedMonth|date('Y-m') %}<option value="{{ month|date('Y-m') }}">{{ month|date('F Y') }}</option>{% endif %}
+                    {% endfor %}
+                </select>
+                <button type="submit" class="ts-btn ts-btn--ghost">Apply</button>
+            </form>
+            {% if stats.submitted > 0 %}
+                <a class="ts-btn ts-btn--primary" href="{{ path('admin_timesheet_download_bundle', selectedMonth ? {month: selectedMonth|date('Y-m')} : {}) }}"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> {{ selectedMonth ? 'Download month + recap' : 'Download all + monthly recaps' }}</a>
+            {% else %}
+                <button type="button" class="ts-btn ts-btn--ghost" disabled>No submitted timesheets to download</button>
+            {% endif %}
+        </div>
+
+        <p class="ts-month-note">PDF exports include submitted timesheets. Monthly recaps use each employee’s latest submission for the month.</p>
         {% if requests is empty %}
             <div class="ts-empty">
                 <div class="ts-empty__icon"><i class="fa-regular fa-paper-plane" aria-hidden="true"></i></div>
-                <h3>No timesheets sent yet</h3>
-                <p>Select one or more employees above and send them a timesheet request.</p>
+                <h3>{{ selectedMonth ? 'No timesheets for this month' : 'No timesheets sent yet' }}</h3>
+                <p>{{ selectedMonth ? 'Choose another month or send a timesheet request.' : 'Select one or more employees above and send them a timesheet request.' }}</p>
             </div>
         {% else %}
             <div class="ts-table-wrap">
@@ -339,15 +369,21 @@
                             <th>Period</th>
                             <th>Status</th>
                             <th>Total</th>
-                            <th class="ts-hide-sm">Days</th>
+                            <th class="ts-hide-sm">Days worked</th>
                             <th class="ts-hide-sm">Updated</th>
                             <th class="ts-col-actions"></th>
                         </tr>
                     </thead>
                     <tbody>
+                        {% set previousMonth = null %}
                         {% for request in requests %}
+                            {% set monthKey = request.periodStart|date('Y-m') %}
+                            {% if monthKey != previousMonth %}
+                                <tr class="ts-month-heading" data-month-heading="{{ monthKey }}"><td colspan="7"><div class="ts-month-heading__content"><span>{{ request.periodStart|date('F Y') }}</span>{% if monthKey in submittedMonths %}<a class="ts-btn ts-btn--ghost" href="{{ path('admin_timesheet_download_bundle', {month: monthKey}) }}">Download month + recap</a>{% endif %}</div></td></tr>
+                                {% set previousMonth = monthKey %}
+                            {% endif %}
                             {% set employee = request.employee %}
-                            <tr data-request-row data-status="{{ request.status }}"
+                            <tr data-request-row data-status="{{ request.status }}" data-month="{{ monthKey }}"
                                 data-search="{{ (employee.fullName ~ ' ' ~ employee.email ~ ' ' ~ request.periodStart|date('d/m/Y') ~ ' ' ~ request.periodEnd|date('d/m/Y'))|lower }}">
                                 <td>
                                     <div class="ts-person">
@@ -361,13 +397,14 @@
                                 <td><span style="white-space:nowrap">{{ request.periodStart|date('F Y') }}</span></td>
                                 <td><span class="ts-pill ts-pill--{{ request.status }}">{{ {submitted: 'Submitted', pending: 'Awaiting', expired: 'Expired'}[request.status] }}</span></td>
                                 <td class="ts-num">{{ request.submitted ? request.totalHours|number_format(2, '.', ' ') ~ ' h' : '—' }}</td>
-                                <td class="ts-hide-sm">{{ request.submitted ? request.entries|length : '—' }}</td>
+                                <td class="ts-hide-sm">{{ request.submitted ? details[request.id].workedDays : '—' }}</td>
                                 <td class="ts-hide-sm" style="color:var(--ts-muted); font-size:.86rem; white-space:nowrap">
-                                    {% if request.submitted %}Submitted {{ request.submittedAt|date('d/m H:i') }}{% else %}Sent {{ request.sentAt|date('d/m H:i') }}{% endif %}
+                                    {% if request.submitted %}Submitted {{ request.submittedAt|date('d/m H:i', 'Europe/Luxembourg') }}{% else %}Sent {{ request.sentAt|date('d/m H:i', 'Europe/Luxembourg') }}{% endif %}
                                 </td>
                                 <td class="ts-col-actions">
                                     {% if request.submitted %}
                                         <button type="button" class="ts-btn ts-btn--ghost" style="padding:.5rem .85rem" data-view-request="{{ request.id }}"><i class="fa-regular fa-eye" aria-hidden="true"></i> View</button>
+                                        <a class="ts-icon-btn" href="{{ path('admin_timesheet_download', {id: request.id}) }}" title="Download PDF" aria-label="Download timesheet for {{ employee.fullName }}"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i></a>
                                     {% elseif request.status == 'expired' %}
                                         <button type="button" class="ts-icon-btn" title="Resend" aria-label="Resend to {{ employee.fullName }}" data-send-one="{{ employee.id }}" data-month="{{ request.periodStart|date('Y-m') }}"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
                                     {% endif %}
@@ -470,6 +507,7 @@
     </div>
     <div class="ts-dialog__body" id="ts-detail-body"></div>
     <div class="ts-dialog__foot">
+        <a class="ts-btn ts-btn--ghost" id="ts-detail-download" href="#"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> Download PDF</a>
         <button type="button" class="ts-btn ts-btn--ghost" id="ts-detail-print"><i class="fa-solid fa-print" aria-hidden="true"></i> Print</button>
         <button type="button" class="ts-btn ts-btn--primary" data-close>Done</button>
     </div>
@@ -644,6 +682,9 @@
             r.hidden = !visible;
             if (visible) shown++;
         });
+        $$('[data-month-heading]').forEach((heading) => {
+            heading.hidden = !requestRows.some((row) => row.dataset.month === heading.dataset.monthHeading && !row.hidden);
+        });
         const empty = $('#ts-request-empty');
         if (empty) empty.hidden = shown > 0;
     }
@@ -667,16 +708,16 @@
         $('#ts-detail-avatar').textContent = d.initials;
         $('#ts-detail-title').textContent = d.name;
         $('#ts-detail-sub').textContent = `${fmtDate(d.start, { month: 'long', year: 'numeric' })} · submitted ${d.submittedAt}`;
+        $('#ts-detail-download').href = d.downloadUrl;
 
         const body = $('#ts-detail-body');
         body.replaceChildren();
         const max = Math.max(8, ...d.entries.map((e) => e.hours));
         const kpi = (label, value) => el('div', { className: 'ts-kpi' }, [el('small', { textContent: label }), el('strong', { textContent: value })]);
-        const worked = d.entries.filter((e) => e.hours > 0).reduce((total, e) => total + (e.days ?? 1), 0);
         body.append(el('div', { className: 'ts-detail-summary' }, [
             kpi('Total', fmtHours(d.total)),
-            kpi('Days worked', String(worked)),
-            kpi('Daily average', worked ? fmtHours(d.total / worked) : '—'),
+            kpi('Days worked', String(d.workedDays)),
+            kpi('Daily average', d.workedDays ? fmtHours(d.average) : '—'),
         ]));
 
         const tbody = el('tbody');

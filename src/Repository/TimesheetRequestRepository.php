@@ -23,15 +23,41 @@ final class TimesheetRequestRepository extends ServiceEntityRepository
     }
 
     /** @return TimesheetRequest[] */
-    public function findLatest(int $limit = 300): array
+    public function findLatest(?int $limit = 300, ?\DateTimeImmutable $month = null): array
     {
-        return $this->createQueryBuilder('r')
+        $query = $this->createQueryBuilder('r')
             ->addSelect('e')
             ->join('r.employee', 'e')
-            ->orderBy('r.sentAt', 'DESC')
-            ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
+            ->orderBy('r.periodStart', 'DESC')
+            ->addOrderBy('r.sentAt', 'DESC')
+            ->addOrderBy('r.id', 'DESC');
+        if ($month !== null) {
+            $start = $month->modify('first day of this month')->setTime(0, 0);
+            $query->andWhere('r.periodStart >= :monthStart AND r.periodStart < :monthEnd')
+                ->setParameter('monthStart', $start, 'date_immutable')
+                ->setParameter('monthEnd', $start->modify('+1 month'), 'date_immutable');
+        }
+        if ($limit !== null) {
+            $query->setMaxResults($limit);
+        }
+
+        return $query->getQuery()->getResult();
+    }
+
+    /** @return list<\DateTimeImmutable> */
+    public function findAvailableMonths(): array
+    {
+        $rows = $this->createQueryBuilder('r')
+            ->select('DISTINCT r.periodStart AS start')
+            ->orderBy('r.periodStart', 'DESC')
+            ->getQuery()->getResult();
+        $months = [];
+        foreach ($rows as $row) {
+            $month = $row['start']->modify('first day of this month');
+            $months[$month->format('Y-m')] = $month;
+        }
+
+        return array_values($months);
     }
 
     /**

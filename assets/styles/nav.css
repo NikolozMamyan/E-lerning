@@ -1135,6 +1135,49 @@
   text-decoration: none;
 }
 
+.sidebar--admin .sidebar-header {
+  gap: 0.45rem;
+  padding: 0.75rem;
+}
+
+.sidebar--admin .sidebar-brand {
+  min-height: 64px;
+}
+
+.sidebar--admin .sidebar-brand__logo {
+  width: 108px;
+  height: 64px;
+}
+
+.sidebar--admin .sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.85rem 0.75rem;
+}
+
+.sidebar--admin .nav-section {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.sidebar--admin .nav-link {
+  min-height: 38px;
+  padding: 0.25rem 0.48rem;
+}
+
+.sidebar--admin .nav-icon {
+  width: 28px;
+  height: 28px;
+  flex-basis: 28px;
+}
+
+.sidebar--admin .nav-section--operations {
+  margin-top: auto;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(21, 122, 97, 0.12);
+}
+
 @media (max-width: 1024px) {
   .sidebar {
     top: 0;

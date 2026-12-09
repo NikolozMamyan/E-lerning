@@ -27,12 +27,18 @@
 
   <nav class="sidebar-nav">
     <section class="nav-section" aria-labelledby="admin-content-label">
-      <p class="nav-section__label" id="admin-content-label">Learning content</p>
+      <p class="nav-section__label" id="admin-content-label">Learning management</p>
       <ul class="nav-menu">
         <li class="nav-item">
           <a href="{{ path('admin_course_index') }}" class="nav-link {{ coursesActive ? 'active' : '' }}" aria-current="{{ coursesActive ? 'page' : 'false' }}">
             <span class="nav-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
             <span class="nav-link__label">Courses</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{{ path('admin_enrollments') }}" class="nav-link {{ enrollmentsActive ? 'active' : '' }}" aria-current="{{ enrollmentsActive ? 'page' : 'false' }}">
+            <span class="nav-icon"><i class="fa-solid fa-user-check" aria-hidden="true"></i></span>
+            <span class="nav-link__label">Assign courses</span>
           </a>
         </li>
         <li class="nav-item">
@@ -47,17 +53,11 @@
             <span class="nav-link__label">Certificates</span>
           </a>
         </li>
-        <li class="nav-item">
-          <a href="{{ path('admin_articles') }}" class="nav-link {{ articlesActive ? 'active' : '' }}" aria-current="{{ articlesActive ? 'page' : 'false' }}">
-            <span class="nav-icon"><i class="fa-regular fa-newspaper" aria-hidden="true"></i></span>
-            <span class="nav-link__label">Articles</span>
-          </a>
-        </li>
       </ul>
     </section>
 
     <section class="nav-section" aria-labelledby="admin-access-label">
-      <p class="nav-section__label" id="admin-access-label">People &amp; access</p>
+      <p class="nav-section__label" id="admin-access-label">Accounts &amp; access</p>
       <ul class="nav-menu">
         <li class="nav-item">
           <a href="{{ path('admin_subscription_add') }}" class="nav-link {{ subscriptionsActive ? 'active' : '' }}" aria-current="{{ subscriptionsActive ? 'page' : 'false' }}">
@@ -72,21 +72,9 @@
           </a>
         </li>
         <li class="nav-item">
-          <a href="{{ path('admin_timesheet_index') }}" class="nav-link {{ timesheetsActive ? 'active' : '' }}" aria-current="{{ timesheetsActive ? 'page' : 'false' }}">
-            <span class="nav-icon"><i class="fa-regular fa-clock" aria-hidden="true"></i></span>
-            <span class="nav-link__label">Timesheets</span>
-          </a>
-        </li>
-        <li class="nav-item">
           <a href="{{ path('admin_user_password') }}" class="nav-link {{ passwordsActive ? 'active' : '' }}" aria-current="{{ passwordsActive ? 'page' : 'false' }}">
             <span class="nav-icon"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
             <span class="nav-link__label">User passwords</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a href="{{ path('admin_enrollments') }}" class="nav-link {{ enrollmentsActive ? 'active' : '' }}" aria-current="{{ enrollmentsActive ? 'page' : 'false' }}">
-            <span class="nav-icon"><i class="fa-solid fa-user-check" aria-hidden="true"></i></span>
-            <span class="nav-link__label">Assign courses</span>
           </a>
         </li>
       </ul>
@@ -96,15 +84,33 @@
       <p class="nav-section__label" id="admin-communication-label">Communication</p>
       <ul class="nav-menu">
         <li class="nav-item">
+          <a href="{{ path('admin_articles') }}" class="nav-link {{ articlesActive ? 'active' : '' }}" aria-current="{{ articlesActive ? 'page' : 'false' }}">
+            <span class="nav-icon"><i class="fa-regular fa-newspaper" aria-hidden="true"></i></span>
+            <span class="nav-link__label">Articles</span>
+          </a>
+        </li>
+        <li class="nav-item">
           <a href="{{ path('admin_email_choice') }}" class="nav-link {{ emailsActive ? 'active' : '' }}" aria-current="{{ emailsActive ? 'page' : 'false' }}">
             <span class="nav-icon"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i></span>
             <span class="nav-link__label">Group email</span>
           </a>
         </li>
+      </ul>
+    </section>
+
+    <section class="nav-section nav-section--operations" aria-labelledby="admin-operations-label">
+      <p class="nav-section__label" id="admin-operations-label">Operations</p>
+      <ul class="nav-menu">
         <li class="nav-item">
           <a href="{{ path('admin_community_index') }}" class="nav-link {{ communityActive ? 'active' : '' }}" aria-current="{{ communityActive ? 'page' : 'false' }}">
             <span class="nav-icon"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i></span>
             <span class="nav-link__label">Jobs &amp; agenda</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{{ path('admin_timesheet_index') }}" class="nav-link {{ timesheetsActive ? 'active' : '' }}" aria-current="{{ timesheetsActive ? 'page' : 'false' }}">
+            <span class="nav-icon"><i class="fa-regular fa-clock" aria-hidden="true"></i></span>
+            <span class="nav-link__label">Timesheets</span>
           </a>
         </li>
       </ul>

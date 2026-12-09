@@ -8,13 +8,15 @@ use App\Entity\TimesheetEmployee;
 use App\Entity\TimesheetRequest;
 use App\Repository\TimesheetEmployeeRepository;
 use App\Repository\TimesheetRequestRepository;
-use App\Service\LuxembourgPublicHolidayCalendar;
+use App\Service\TimesheetReportBuilder;
+use App\Service\TimesheetPdfGenerator;
 use App\Service\TimesheetRequestSender;
 use App\Service\TimesheetSubmissionService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -31,44 +33,87 @@ final class TimesheetController extends AbstractController
 
     #[Route('', name: 'index', methods: ['GET'])]
     public function index(
+        Request $httpRequest,
         TimesheetEmployeeRepository $employeeRepository,
         TimesheetRequestRepository $requestRepository,
-        LuxembourgPublicHolidayCalendar $holidayCalendar,
+        TimesheetReportBuilder $reports,
     ): Response {
-        $requests = $requestRepository->findLatest();
+        $month = $this->readMonth($httpRequest);
+        $requests = $requestRepository->findLatest(null, $month);
         $stats = ['pending' => 0, 'submitted' => 0, 'expired' => 0, 'hours' => 0.0];
         $details = [];
+        $submittedMonths = [];
 
         foreach ($requests as $request) {
             ++$stats[$request->getStatus()];
             $stats['hours'] += $request->getTotalHours();
 
             if ($request->isSubmitted()) {
-                $details[$request->getId()] = [
-                    'name' => $request->getEmployee()->getFullName(),
-                    'initials' => $request->getEmployee()->getInitials(),
-                    'start' => $request->getPeriodStart()->format('Y-m-d'),
-                    'end' => $request->getPeriodEnd()->format('Y-m-d'),
-                    'submittedAt' => $request->getSubmittedAt()?->format('d/m/Y H:i'),
-                    'total' => $request->getTotalHours(),
-                    'entries' => $request->getEntries(),
-                    'comment' => $request->getComment(),
-                    'holidays' => $holidayCalendar->forPeriod($request->getPeriodStart(), $request->getPeriodEnd()),
-                ];
+                $submittedMonths[$request->getPeriodStart()->format('Y-m')] = true;
+                $details[$request->getId()] = $reports->build($request);
+                $details[$request->getId()]['downloadUrl'] = $this->generateUrl('admin_timesheet_download', ['id' => $request->getId()]);
             }
         }
 
-        $today = new \DateTimeImmutable('today');
+        $today = new \DateTimeImmutable('today', new \DateTimeZone('Europe/Luxembourg'));
 
         return $this->render('admin/timesheet/index.html.twig', [
             'employees' => $employeeRepository->findAllOrdered(),
             'requests' => $requests,
             'stats' => $stats,
-            'details' => (object) $details,
+            'details' => $details,
             'defaultMonth' => $today->modify('first day of this month'),
             'linkValidityDays' => TimesheetRequestSender::LINK_VALIDITY_DAYS,
             'activityLabels' => TimesheetSubmissionService::ACTIVITIES,
+            'selectedMonth' => $month,
+            'availableMonths' => $requestRepository->findAvailableMonths(),
+            'submittedMonths' => array_keys($submittedMonths),
         ]);
+    }
+
+    #[Route('/requests/{id}/download', name: 'download', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function download(TimesheetRequest $timesheetRequest, TimesheetPdfGenerator $pdf): Response
+    {
+        if (!$timesheetRequest->isSubmitted()) {
+            throw $this->createNotFoundException('Only submitted timesheets can be downloaded.');
+        }
+
+        return $this->pdfResponse($pdf->individual($timesheetRequest));
+    }
+
+    #[Route('/download', name: 'download_bundle', methods: ['GET'])]
+    public function downloadBundle(Request $request, TimesheetRequestRepository $repository, TimesheetPdfGenerator $pdf): Response
+    {
+        $month = $this->readMonth($request);
+        try {
+            $document = $pdf->bundle($repository->findLatest(null, $month), $month);
+        } catch (\DomainException $exception) {
+            throw $this->createNotFoundException($exception->getMessage());
+        }
+
+        return $this->pdfResponse($document);
+    }
+
+    private function readMonth(Request $request): ?\DateTimeImmutable
+    {
+        $value = $request->query->getString('month');
+        if ($value === '') {
+            return null;
+        }
+        if (!preg_match('/^[1-9]\d{3}-(0[1-9]|1[0-2])$/D', $value)) {
+            throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Select a valid month.');
+        }
+
+        return \DateTimeImmutable::createFromFormat('!Y-m', $value);
+    }
+
+    /** @param array{content: string, filename: string} $document */
+    private function pdfResponse(array $document): Response
+    {
+        $response = new Response($document['content'], Response::HTTP_OK, ['Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+        $response->headers->set('Content-Disposition', $response->headers->makeDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $document['filename']));
+
+        return $response;
     }
 
     #[Route('/employees', name: 'employee_new', methods: ['POST'])]
