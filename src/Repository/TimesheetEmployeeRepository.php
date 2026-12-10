@@ -19,6 +19,6 @@ final class TimesheetEmployeeRepository extends ServiceEntityRepository
     /** @return TimesheetEmployee[] */
     public function findAllOrdered(): array
     {
-        return $this->findBy([], ['lastName' => 'ASC', 'firstName' => 'ASC']);
+        return $this->findBy([], ['firstName' => 'ASC', 'lastName' => 'ASC']);
     }
 }

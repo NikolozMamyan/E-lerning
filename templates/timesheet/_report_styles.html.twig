@@ -1,0 +1,30 @@
+.ts-report-calendar { color:#23313e; font-size:12px; }
+.ts-report-calendar__grid { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:5px; }
+.ts-report-calendar__grid th { padding:5px 0; border:0; background:transparent; color:#66717d; text-align:center; font-size:10px; font-weight:600; text-transform:uppercase; }
+.ts-report-calendar__grid td { padding:0; border:0; vertical-align:top; }
+.ts-report-day { box-sizing:border-box; position:relative; height:52px; padding:7px 2px; border:1px solid transparent; border-radius:8px; background:#f3f6f8; text-align:center; }
+.ts-report-day strong { display:block; font-size:15px; line-height:20px; }
+.ts-report-day small { display:block; font-size:9px; line-height:14px; }
+.ts-report-day--work { background:#087ac1; color:#fff; }
+.ts-report-day--leave { background:#ffcd56; color:#513b08; }
+.ts-report-day--sick { background:#f4d5dc; color:#782d40; }
+.ts-report-day--closed { background-color:#e4e7ec; background-image:repeating-linear-gradient(135deg,#dfe3e8 0,#dfe3e8 5px,#eceef1 5px,#eceef1 10px); border-color:#c4cad2; color:#4f5965; }
+.ts-report-day--half strong { padding-right:9px; }
+.ts-report-day__half { position:absolute; top:3px; right:3px; font-size:10px; font-weight:bold; }
+.ts-report-calendar__note { margin:8px 5px 12px; color:#66717d; font-size:10px; line-height:1.6; }
+.ts-report-calendar__closed { display:inline-block; width:10px; height:10px; border:1px solid #c4cad2; border-radius:2px; background:#e4e7ec; vertical-align:middle; }
+.ts-report-calendar__half { display:inline-block; margin-left:12px; white-space:nowrap; }
+.ts-report-totals { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:5px 0; }
+.ts-report-totals td { padding:0; border:0; }
+.ts-report-total { padding:10px; border:1px solid #e6e9ed; border-top:3px solid #087ac1; border-radius:8px; background:#fff; }
+.ts-report-total--leave { border-top-color:#ffcd56; }
+.ts-report-total--sick { border-top-color:#bd6b80; }
+.ts-report-total span { display:block; color:#66717d; font-size:11px; }
+.ts-report-total strong { display:block; margin-top:4px; font-size:17px; }
+@media (max-width:380px) {
+    .ts-report-calendar__grid { border-spacing:3px; }
+    .ts-report-day small { font-size:8px; }
+    .ts-report-day--half strong { font-size:13px; }
+    .ts-report-day__half { right:2px; font-size:9px; }
+    .ts-report-total { padding:8px 6px; }
+}

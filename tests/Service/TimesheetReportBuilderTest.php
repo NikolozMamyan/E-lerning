@@ -46,6 +46,32 @@ final class TimesheetReportBuilderTest extends TestCase
         self::assertSame(1.0, $report['workedDays']);
         self::assertSame(7.5, $report['average']);
         self::assertArrayNotHasKey('days', $report['entries'][0]);
+        self::assertSame(7.5, $report['calendar'][1][3]['entry']['hours']);
+        self::assertArrayNotHasKey('days', $report['calendar'][1][3]['entry']);
+    }
+
+    public function testCalendarAlignsWeekdaysMarksClosedDaysAndKeepsHalfDays(): void
+    {
+        $request = $this->request('2026-12', 1);
+        $request->submit([['date' => '2026-12-01', 'activity' => 'work', 'hours' => 4.0, 'days' => 0.5]], null);
+
+        $calendar = $this->builder()->build($request)['calendar'];
+
+        self::assertNull($calendar[0][0]);
+        self::assertSame('2026-12-01', $calendar[0][1]['date']);
+        self::assertSame(0.5, $calendar[0][1]['entry']['days']);
+        self::assertTrue($calendar[0][5]['weekend']);
+        self::assertNotNull($calendar[3][4]['holiday']);
+        self::assertSame('2026-12-31', $calendar[4][3]['date']);
+
+        $november = $this->builder()->build($this->request('2026-11', 2))['calendar'];
+        self::assertCount(6, $november);
+        self::assertNull($november[0][5]);
+        self::assertSame('2026-11-01', $november[0][6]['date']);
+        self::assertSame('2026-11-30', $november[5][0]['date']);
+
+        $leap = $this->builder()->build($this->request('2028-02', 3))['calendar'];
+        self::assertSame('2028-02-29', $leap[4][1]['date']);
     }
 
     public function testMonthlyRecapUsesLatestSubmissionPerEmployeeAndKeepsAllSheets(): void

@@ -6,7 +6,8 @@
     <style>
         @page { margin:30px 34px; }
         body { font-family:'DejaVu Sans',sans-serif; font-size:10px; color:#0b1f1c; line-height:1.4; }
-        .brand { color:#1A6D55; font-size:9px; font-weight:bold; letter-spacing:1px; margin:0 0 15px; }
+        .brand { margin:0 0 12px; }
+        .brand img { width:105px; height:auto; }
         h1 { font-size:18px; margin:0 0 4px; }
         h2 { font-size:12px; margin:0 0 8px; }
         p { margin:3px 0; color:#5f716d; }
@@ -21,13 +22,8 @@
         .metrics strong { display:block; font-size:15px; margin-top:5px; }
         thead { display:table-header-group; }
         th { text-align:left; color:#5f716d; text-transform:uppercase; font-size:8px; padding:7px 6px; border-bottom:1px solid #dfe9e5; }
-        .entries td, .recap td { padding:6px; border-bottom:1px solid #e8efec; vertical-align:middle; }
-        .entries td { padding:4px 6px; }
+        .recap td { padding:6px; border-bottom:1px solid #e8efec; vertical-align:middle; }
         .number { text-align:right; white-space:nowrap; font-weight:bold; }
-        .chart-column { width:90px; }
-        .bar { width:85px; height:4px; background:#eef3f2; }
-        .bar div { height:4px; background:#3d9b7b; }
-        .weekend td { background:#f8faf9; color:#73837e; }
         .comment { padding:10px; background:#fffaf0; white-space:pre-wrap; }
         .approval { margin-top:22px; padding:13px 15px; border:1px solid #dfe9e5; page-break-inside:avoid; }
         .approval small { color:#5f716d; font-size:9px; font-weight:normal; }
@@ -38,12 +34,13 @@
         .recap small { color:#5f716d; }
         .recap tfoot td { font-weight:bold; background:#e3f5ef; }
         .recap-note { margin:12px 0; font-size:9px; }
+        {% include 'timesheet/_report_styles.html.twig' %}
     </style>
 </head>
 <body>
 {% for section in sections %}
     <div class="{{ not loop.first ? 'page-break' : '' }}">
-        <div class="brand">LES CONSULTANTS</div>
+        <div class="brand"><img src="{{ logo }}" alt="Les Consultants"></div>
         {% if section.summary is defined %}
             {% include 'pdf/_timesheet_summary.html.twig' with {summary: section.summary} %}
         {% else %}

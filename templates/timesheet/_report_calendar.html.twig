@@ -1,0 +1,37 @@
+<div class="ts-report-calendar">
+    <table class="ts-report-calendar__grid" aria-label="{{ sheet.start|date('F Y') }} timesheet">
+        <thead><tr>{% for label in ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for week in sheet.calendar %}
+            <tr>
+            {% for column in 0..6 %}
+                {% set day = week[column] ?? null %}
+                <td>
+                {% if day %}
+                    {% set entry = day.entry %}
+                    {% set activity = entry.activity ?? '' %}
+                    {% set closed = day.holiday or day.weekend %}
+                    {% set half = entry.days is defined and entry.days == 0.5 %}
+                    <div class="ts-report-day{{ closed ? ' ts-report-day--closed' : (activity in ['work', 'leave', 'sick'] ? ' ts-report-day--' ~ activity : '') }}{{ half ? ' ts-report-day--half' }}" title="{{ day.date|date('j F') }} · {{ day.holiday ?: (day.weekend ? 'Weekend' : (activityLabels[activity] ?? 'Not selected')) }}{% if entry.days is defined %} · {{ half ? 'Half day' : 'Full day' }}{% endif %}">
+                        <strong>{{ day.date|date('j') }}</strong>
+                        {% if half %}<span class="ts-report-day__half" aria-label="Half day">½</span>{% endif %}
+                        {% if entry.hours is defined and entry.hours > 0 %}
+                            <small>{{ entry.hours|number_format(2, '.', ' ') }} h</small>
+                        {% elseif closed %}
+                            <small>Closed</small>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                </td>
+            {% endfor %}
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <p class="ts-report-calendar__note"><span class="ts-report-calendar__closed"></span> Weekends &amp; public holidays · Closed <span class="ts-report-calendar__half">½ = Half day</span></p>
+    <table class="ts-report-totals"><tr>
+        {% for activity, days in {work: sheet.workedDays, leave: sheet.leaveDays, sick: sheet.sickDays} %}
+            <td><div class="ts-report-total ts-report-total--{{ activity }}"><span>{{ activityLabels[activity] }}</span><strong>{{ days|number_format(1, '.', ' ')|replace({'.0': ''}) }} d</strong></div></td>
+        {% endfor %}
+    </tr></table>
+</div>

@@ -13,7 +13,7 @@ use Twig\Environment;
 
 final class TimesheetPdfGeneratorTest extends KernelTestCase
 {
-    public function testIndividualPdfAndItsTemplateKeepTheTableAndClientSignatureArea(): void
+    public function testIndividualPdfAndItsTemplateContainTheCalendarLogoAndClientSignatureArea(): void
     {
         self::bootKernel();
         $request = $this->request();
@@ -21,14 +21,19 @@ final class TimesheetPdfGeneratorTest extends KernelTestCase
         $html = self::getContainer()->get(Environment::class)->render('pdf/timesheets.html.twig', [
             'title' => 'Timesheet', 'sections' => [['sheet' => $builder->build($request)]],
             'activityLabels' => \App\Service\TimesheetSubmissionService::ACTIVITIES,
+            'logo' => 'data:image/png;base64,'.base64_encode(file_get_contents(dirname(__DIR__, 2).'/assets/images/logo.png')),
         ]);
 
         self::assertStringContainsString('Élodie &lt;Example&gt;', $html);
         self::assertStringContainsString('Half day', $html);
         self::assertStringContainsString('4.00 h', $html);
         self::assertStringContainsString('Client signature:', $html);
+        self::assertStringContainsString('class="ts-report-calendar__grid"', $html);
+        self::assertStringContainsString('src="data:image/png;base64,', $html);
+        self::assertStringNotContainsString('optional', $html);
         $document = self::getContainer()->get(TimesheetPdfGenerator::class)->individual($request);
         self::assertStringStartsWith('%PDF-', $document['content']);
+        self::assertMatchesRegularExpression('~/Subtype\s*/Image\b~', $document['content']);
         self::assertSame('timesheet-2026-12-elodie-example-42.pdf', $document['filename']);
     }
 

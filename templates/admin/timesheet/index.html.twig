@@ -122,6 +122,13 @@
 .ts-avatar { flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: .85rem; color: #fff; background: linear-gradient(135deg, var(--ts-teal), var(--ts-green)); }
 .ts-person__name { font-weight: 600; }
 .ts-person__sub { color: var(--ts-muted); font-size: .84rem; overflow: hidden; text-overflow: ellipsis; }
+#ts-employee-table th { padding:.6rem 1rem; }
+#ts-employee-table td { padding:.4rem 1rem; }
+#ts-employee-table .ts-col-check { width:40px; padding-right:0; }
+#ts-employee-table .ts-person { gap:.55rem; }
+#ts-employee-table .ts-person__name, #ts-employee-table .ts-person__sub { line-height:1.3; }
+#ts-employee-table .ts-avatar { width:32px; height:32px; border-radius:9px; font-size:.75rem; }
+#ts-employee-table .ts-icon-btn { width:32px; height:32px; }
 
 .ts-pill { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .7rem; border-radius: 999px; font-size: .78rem; font-weight: 700; }
 .ts-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
@@ -152,7 +159,7 @@
 
 /* Dialogs */
 .ts-dialog { width: min(560px, calc(100vw - 2rem)); padding: 0; border: 0; border-radius: var(--ts-r-lg); box-shadow: 0 30px 80px -20px rgba(0,0,0,.45); font-family: 'Inter', system-ui, sans-serif; color: #0b1f1c; }
-.ts-dialog--wide { width: min(820px, calc(100vw - 2rem)); }
+.ts-dialog--wide { width: min(620px, calc(100vw - 2rem)); }
 .ts-dialog::backdrop { background: rgba(7, 23, 23, .5); backdrop-filter: blur(4px); }
 .ts-dialog[open] { animation: ts-pop .22s cubic-bezier(.2,.9,.3,1.1); }
 @keyframes ts-pop { from { opacity: 0; transform: translateY(12px) scale(.98); } }
@@ -178,17 +185,13 @@
 .ts-note { display: flex; gap: .7rem; padding: .85rem 1rem; border-radius: 14px; background: #f1faf7; color: #1A6D55; font-size: .88rem; line-height: 1.45; }
 
 /* Detail */
+.ts-detail-logo { display:block; width:108px; height:auto; margin:0 0 1rem; }
 .ts-detail-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
 .ts-kpi { padding: .9rem 1rem; border-radius: 14px; background: #f6faf9; }
 .ts-kpi small { display: block; color: #5f716d; font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
 .ts-kpi strong { display: block; margin-top: .25rem; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
-.ts-detail-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
-.ts-detail-table th { text-align: left; padding: .6rem .75rem; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: #5f716d; border-bottom: 1px solid rgba(11,31,28,.08); }
-.ts-detail-table td { padding: .65rem .75rem; border-bottom: 1px solid rgba(11,31,28,.06); }
-.ts-detail-table tr.is-weekend td { color: #8a9895; background: #fafcfb; }
-.ts-bar { height: 6px; border-radius: 999px; background: #eef3f2; overflow: hidden; min-width: 80px; }
-.ts-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0D8383, #5ed2b0); }
 .ts-comment { padding: 1rem; border-radius: 14px; background: #fffaf0; border: 1px solid #f5e5c4; white-space: pre-wrap; line-height: 1.5; font-size: .92rem; }
+{% include 'timesheet/_report_styles.html.twig' %}
 
 @media (max-width: 900px) {
     .ts-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -197,8 +200,15 @@
     .ts-month-tools form, .ts-month-tools > .ts-btn { width:100%; }
     .ts-month-tools > .ts-btn { margin-left:0; }
     .ts-search { flex: 1; }
-    .ts-grid-2, .ts-detail-summary { grid-template-columns: 1fr; }
+    .ts-grid-2 { grid-template-columns: 1fr; }
     .ts-hide-sm { display: none; }
+}
+@media (max-width:480px) {
+    #ts-detail-dialog .ts-dialog__body { padding:1rem; }
+    .ts-detail-summary { gap:.4rem; }
+    .ts-kpi { padding:.65rem .5rem; }
+    .ts-kpi small { font-size:.6rem; }
+    .ts-kpi strong { font-size:.9rem; }
 }
 @media (prefers-reduced-motion: reduce) { .ts *, .ts-dialog { animation: none !important; transition: none !important; } }
 </style>
@@ -449,7 +459,7 @@
                 <div class="ts-field"><label for="ts-last-name">Last name</label><input id="ts-last-name" name="last_name" maxlength="100" required autocomplete="off"></div>
             </div>
             <div class="ts-field"><label for="ts-email">Email</label><input id="ts-email" name="email" type="email" maxlength="180" required autocomplete="off"></div>
-            <div class="ts-field"><label for="ts-position">Position <small>(optional)</small></label><input id="ts-position" name="position" maxlength="120" placeholder="e.g. Consultant" autocomplete="off"></div>
+            <div class="ts-field"><label for="ts-position">Position</label><input id="ts-position" name="position" maxlength="120" placeholder="e.g. Consultant" autocomplete="off"></div>
         </div>
         <div class="ts-dialog__foot">
             <button type="button" class="ts-btn ts-btn--ghost" data-close>Cancel</button>
@@ -483,7 +493,7 @@
                 </div>
             </div>
             <div class="ts-field"><label for="ts-subject">Subject</label><input id="ts-subject" value="Timesheet - {{ defaultMonth|date('F') }}" readonly></div>
-            <div class="ts-field"><label for="ts-message">Message <small>(optional)</small></label><textarea id="ts-message" name="message" maxlength="5000" placeholder="Add a personal note…"></textarea></div>
+            <div class="ts-field"><label for="ts-message">Message</label><textarea id="ts-message" name="message" maxlength="5000" placeholder="Add a personal note…"></textarea></div>
             <div class="ts-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Links expire after {{ linkValidityDays }} days and can only be submitted once. Sending again for the same period replaces any unsubmitted link.</span></div>
         </div>
         <div class="ts-dialog__foot">
@@ -496,11 +506,14 @@
 {# Detail dialog #}
 <dialog class="ts-dialog ts-dialog--wide" id="ts-detail-dialog" aria-labelledby="ts-detail-title">
     <div class="ts-dialog__head">
-        <div class="ts-person">
-            <div class="ts-avatar" id="ts-detail-avatar" aria-hidden="true"></div>
-            <div>
-                <h2 id="ts-detail-title"></h2>
-                <p id="ts-detail-sub"></p>
+        <div id="ts-detail-heading">
+            <img class="ts-detail-logo" src="{{ asset('images/logo.png') }}" alt="Les Consultants" width="108">
+            <div class="ts-person">
+                <div class="ts-avatar" id="ts-detail-avatar" aria-hidden="true"></div>
+                <div>
+                    <h2 id="ts-detail-title"></h2>
+                    <p id="ts-detail-sub"></p>
+                </div>
             </div>
         </div>
         <button type="button" class="ts-icon-btn" data-close aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
@@ -512,6 +525,10 @@
         <button type="button" class="ts-btn ts-btn--primary" data-close>Done</button>
     </div>
 </dialog>
+
+{% for detail in details %}
+    <template id="ts-detail-calendar-{{ detail.id }}">{% include 'timesheet/_report_calendar.html.twig' with {sheet: detail, activityLabels: activityLabels} only %}</template>
+{% endfor %}
 
 {# Delete confirmation #}
 <dialog class="ts-dialog" id="ts-confirm-dialog" aria-labelledby="ts-confirm-title">
@@ -697,7 +714,6 @@
 
     /* ---------- Detail view ---------- */
     const details = JSON.parse($('#ts-details').textContent || '{}');
-    const activityLabels = {{ activityLabels|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }};
     const detailDialog = $('#ts-detail-dialog');
     const fmtDate = (s, opts) => new Date(s + 'T00:00:00').toLocaleDateString(undefined, opts);
     const fmtHours = (h) => `${Number(h).toFixed(2)} h`;
@@ -712,7 +728,6 @@
 
         const body = $('#ts-detail-body');
         body.replaceChildren();
-        const max = Math.max(8, ...d.entries.map((e) => e.hours));
         const kpi = (label, value) => el('div', { className: 'ts-kpi' }, [el('small', { textContent: label }), el('strong', { textContent: value })]);
         body.append(el('div', { className: 'ts-detail-summary' }, [
             kpi('Total', fmtHours(d.total)),
@@ -720,20 +735,7 @@
             kpi('Daily average', d.workedDays ? fmtHours(d.average) : '—'),
         ]));
 
-        const tbody = el('tbody');
-        d.entries.forEach((e) => {
-            const day = new Date(e.date + 'T00:00:00').getDay();
-            const bar = el('div', { className: 'ts-bar' }, [el('span', { style: `width:${Math.min(100, (e.hours / max) * 100)}%` })]);
-            tbody.append(el('tr', { className: day === 0 || day === 6 ? 'is-weekend' : '' }, [
-                el('td', { textContent: fmtDate(e.date, { day: 'numeric' }), style: 'white-space:nowrap' }),
-                el('td', { textContent: e.days == null ? '—' : (e.days === 0.5 ? 'Half day' : 'Full day'), style: 'white-space:nowrap' }),
-                el('td', { textContent: fmtHours(e.hours), className: 'ts-num' }),
-                el('td', {}, [bar]),
-                el('td', { textContent: (activityLabels[e.activity] || e.activity || '—') + (d.holidays?.[e.date] ? ` · ${d.holidays[e.date]}` : '') }),
-            ]));
-        });
-        const head = el('thead', {}, [el('tr', {}, ['Day', 'Duration', 'Hours', '', 'Type'].map((t) => el('th', { textContent: t })))]);
-        body.append(el('div', { className: 'ts-table-wrap' }, [el('table', { className: 'ts-detail-table' }, [head, tbody])]));
+        body.append($(`#ts-detail-calendar-${d.id}`).content.cloneNode(true));
 
         if (d.comment) {
             body.append(el('div', { className: 'ts-field' }, [el('label', { textContent: 'Comment' }), el('div', { className: 'ts-comment', textContent: d.comment })]));
@@ -741,15 +743,18 @@
         detailDialog.showModal();
     }));
 
-    $('#ts-detail-print').addEventListener('click', () => {
+    $('#ts-detail-print').addEventListener('click', async () => {
         const win = window.open('', '_blank', 'width=900,height=700');
         if (!win) return;
-        win.document.write('<!DOCTYPE html><title>Timesheet</title><style>body{font-family:Inter,Arial,sans-serif;padding:24px;color:#0b1f1c}table{width:100%;border-collapse:collapse}th,td{padding:6px 8px;border-bottom:1px solid #ddd;text-align:left}.ts-bar{display:none}.ts-detail-summary{display:flex;gap:24px;margin-bottom:16px}small{display:block;color:#666}</style>');
-        win.document.write('<h2></h2><p></p>');
-        win.document.querySelector('h2').textContent = $('#ts-detail-title').textContent;
-        win.document.querySelector('p').textContent = $('#ts-detail-sub').textContent;
-        win.document.body.append(win.document.importNode($('#ts-detail-body'), true));
+        win.document.write('<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Timesheet</title><style>body{font-family:Inter,Arial,sans-serif;padding:24px;color:#0b1f1c;max-width:600px;margin:auto}h2{font-size:20px;margin-bottom:4px}p{color:#5f716d}.ts-detail-logo{width:108px;height:auto}.ts-avatar{display:none}.ts-detail-summary{display:flex;gap:24px;margin:20px 0}.ts-kpi small{display:block;color:#66717d}.ts-kpi strong{display:block;margin-top:6px}.ts-comment{white-space:pre-wrap}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body></body></html>');
+        const calendarStyle = win.document.createElement('style');
+        calendarStyle.textContent = {{ include('timesheet/_report_styles.html.twig')|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }};
+        win.document.head.append(calendarStyle);
+        const heading = win.document.importNode($('#ts-detail-heading'), true);
+        heading.querySelector('img').src = $('#ts-detail-heading img').src;
+        win.document.body.append(heading, win.document.importNode($('#ts-detail-body'), true));
         win.document.close();
+        await Promise.all([...win.document.images].map((image) => image.decode().catch(() => {})));
         win.focus();
         win.print();
     });

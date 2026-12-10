@@ -27,6 +27,18 @@ final class TimesheetReportBuilder
                 $sick += $days;
             }
         }
+        $holidays = $this->holidayCalendar->forPeriod($request->getPeriodStart(), $request->getPeriodEnd());
+        $entriesByDate = array_column($entries, null, 'date');
+        $calendar = array_fill(0, (int) $request->getPeriodStart()->format('N') - 1, null);
+        foreach ($request->getDays() as $day) {
+            $date = $day->format('Y-m-d');
+            $calendar[] = [
+                'date' => $date,
+                'weekend' => (int) $day->format('N') >= 6,
+                'holiday' => $holidays[$date] ?? null,
+                'entry' => $entriesByDate[$date] ?? null,
+            ];
+        }
 
         return [
             'id' => $request->getId(),
@@ -44,7 +56,8 @@ final class TimesheetReportBuilder
             'average' => $worked > 0 ? $request->getTotalHours() / $worked : 0.0,
             'entries' => $entries,
             'comment' => $request->getComment(),
-            'holidays' => $this->holidayCalendar->forPeriod($request->getPeriodStart(), $request->getPeriodEnd()),
+            'holidays' => $holidays,
+            'calendar' => array_chunk($calendar, 7),
         ];
     }
 

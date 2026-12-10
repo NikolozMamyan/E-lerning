@@ -10,25 +10,10 @@
     <td><span>Days worked</span><strong>{{ sheet.workedDays|number_format(2, '.', ' ') }}</strong></td>
     <td><span>Daily average</span><strong>{{ sheet.workedDays > 0 ? sheet.average|number_format(2, '.', ' ') ~ ' h' : '—' }}</strong></td>
 </tr></table>
-<table class="entries">
-    <thead><tr><th>Day</th><th>Duration</th><th class="number">Hours</th><th class="chart-column"></th><th>Type</th></tr></thead>
-    <tbody>
-    {% set maxHours = 8 %}
-    {% for entry in sheet.entries %}{% set maxHours = max(maxHours, entry.hours) %}{% endfor %}
-    {% for entry in sheet.entries %}
-        <tr class="{{ entry.date|date('N') >= 6 ? 'weekend' : '' }}">
-            <td>{{ entry.date|date('j') }}</td>
-            <td>{{ entry.days is not defined ? '—' : (entry.days == 0.5 ? 'Half day' : 'Full day') }}</td>
-            <td class="number">{{ entry.hours|number_format(2, '.', ' ') }} h</td>
-            <td>{% if entry.hours > 0 %}<div class="bar"><div style="width:{{ min(100, entry.hours / maxHours * 100) }}%"></div></div>{% endif %}</td>
-            <td>{{ activityLabels[entry.activity ?? ''] ?? (entry.activity ?? '—') }}{% if sheet.holidays[entry.date] is defined %} · {{ sheet.holidays[entry.date] }}{% endif %}</td>
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>
+{% include 'timesheet/_report_calendar.html.twig' with {sheet: sheet, activityLabels: activityLabels} only %}
 {% if sheet.comment %}<p class="comment">{{ sheet.comment }}</p>{% endif %}
 <div class="approval">
-    <h2>Client approval <small>(optional) · Timesheet #{{ sheet.id }}</small></h2>
+    <h2>Client approval <small>· Timesheet #{{ sheet.id }}</small></h2>
     <p>Client / company: <span class="blank">________________________________________________</span></p>
     <table class="signature"><tr>
         <td>Name: ______________________________<br><br>Date: _______________________________</td>

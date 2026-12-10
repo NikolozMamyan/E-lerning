@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Entity\TimesheetRequest;
 use Dompdf\Dompdf;
 use Dompdf\Options;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\String\Slugger\AsciiSlugger;
 use Twig\Environment;
 
@@ -15,6 +16,7 @@ final class TimesheetPdfGenerator
     public function __construct(
         private readonly TimesheetReportBuilder $reports,
         private readonly Environment $twig,
+        #[Autowire('%kernel.project_dir%/assets/images/logo.png')] private readonly string $logoPath,
     ) {
     }
 
@@ -67,6 +69,7 @@ final class TimesheetPdfGenerator
             'sections' => $sections,
             'title' => $title,
             'activityLabels' => TimesheetSubmissionService::ACTIVITIES,
+            'logo' => 'data:image/png;base64,'.base64_encode(file_get_contents($this->logoPath)),
         ]), 'UTF-8');
         $pdf->setPaper('A4', 'portrait');
         $pdf->render();

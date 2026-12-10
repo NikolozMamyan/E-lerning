@@ -15,7 +15,8 @@
         button { font:inherit; cursor:pointer; }
         button:focus-visible { outline:3px solid #78bdec; outline-offset:3px; }
         .wrap { max-width:520px; margin:0 auto; padding:24px 16px 36px; }
-        .brand { margin:0 0 22px; color:var(--green); font-size:11px; font-weight:700; letter-spacing:.12em; }
+        .brand { margin:0 0 22px; }
+        .brand img { display:block; width:108px; height:auto; }
         .header { margin-bottom:18px; }
         .header small { color:var(--muted); }
         h1 { margin:5px 0 6px; font-size:27px; letter-spacing:-.04em; }
@@ -70,7 +71,7 @@
 </head>
 <body>
 <main class="wrap">
-    <div class="brand">LES CONSULTANTS</div>
+    <div class="brand"><img src="{{ asset('images/logo.png') }}" alt="Les Consultants" width="108"></div>
 
     {% if timesheet is null or timesheet.status == 'expired' %}
         <section class="card state">
